@@ -1,7 +1,7 @@
 "use client";
 
 import * as THREE from "three";
-import type { Project, Skill } from "./data";
+import type { Patent, Project, Skill } from "./data";
 
 /**
  * Canvas-generated textures — keeps the whole site self-contained
@@ -96,6 +96,13 @@ export function makeGlowTexture(
  * skill-module styling so the whole scene reads as one system.
  */
 export function makeProjectCardTexture(project: Project): THREE.CanvasTexture {
+  // Coarse pointers have no hover, so the wording has to match the gesture.
+  const openVerb =
+    typeof window !== "undefined" &&
+    window.matchMedia("(pointer: coarse)").matches
+      ? "TAP"
+      : "CLICK";
+
   // Drawn in 640x400 logical space at 2x physical resolution so titles
   // stay crisp when the cards are viewed from orbit distance.
   const W = 640;
@@ -170,7 +177,30 @@ export function makeProjectCardTexture(project: Project): THREE.CanvasTexture {
   tagGrad.addColorStop(1, "#7df9ff");
   ctx.fillStyle = tagGrad;
   ctx.font = `600 21px ${MONO_FONT}`;
-  wrapText(ctx, project.tags.join(" · ").toUpperCase(), 40, 344, W - 90, 30);
+  wrapText(ctx, project.tags.join(" · ").toUpperCase(), 40, 336, W - 90, 30);
+
+  // Open affordance, bottom-right. The section heading says the cards are
+  // interactive, but a visitor looking at a single card in orbit has no way to
+  // know that — and on touch there is no hover state to discover it with. So
+  // every card carries the invitation itself.
+  const chipW = 132;
+  const chipH = 32;
+  const chipX = W - 40 - chipW;
+  const chipY = H - 40 - chipH;
+  ctx.beginPath();
+  ctx.roundRect(chipX, chipY, chipW, chipH, chipH / 2);
+  ctx.fillStyle = "rgba(125,249,255,0.14)";
+  ctx.fill();
+  ctx.strokeStyle = "rgba(125,249,255,0.75)";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.fillStyle = "#7df9ff";
+  ctx.font = `700 16px ${MONO_FONT}`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(`${openVerb} TO OPEN`, chipX + chipW / 2, chipY + chipH / 2 + 1);
+  ctx.textAlign = "left";
+  ctx.textBaseline = "alphabetic";
 
   return toTexture(canvas);
 }
@@ -247,6 +277,96 @@ export function makeSkillCardTexture(skill: Skill): THREE.CanvasTexture {
   ctx.fillStyle = "#7df9ff";
   ctx.font = `600 26px ${MONO_FONT}`;
   wrapText(ctx, skill.items.toUpperCase(), 36, 216, W - 80, 36);
+
+  return toTexture(canvas);
+}
+
+/* ------------------------------------------------------------------ */
+
+/**
+ * Patent plaque — a tall, engraved slab face for the monoliths in the
+ * patent belt. Deliberately gold/amber rather than the cyan used by the
+ * skill and project cards: the belt should read as a different class of
+ * object, not another card lane.
+ */
+export function makePatentPlaqueTexture(patent: Patent): THREE.CanvasTexture {
+  // 360x600 logical space at 2x physical resolution
+  const W = 360;
+  const H = 600;
+  const { canvas, ctx } = makeCanvas(W * 2, H * 2);
+  ctx.scale(2, 2);
+
+  // Slab face
+  ctx.beginPath();
+  ctx.roundRect(4, 4, W - 8, H - 8, 14);
+  const bg = ctx.createLinearGradient(0, 0, W, H);
+  bg.addColorStop(0, "rgba(26,20,12,0.97)");
+  bg.addColorStop(1, "rgba(8,7,10,0.98)");
+  ctx.fillStyle = bg;
+  ctx.fill();
+  ctx.strokeStyle = "rgba(212,168,87,0.75)";
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  // Engraved inner rule
+  ctx.strokeStyle = "rgba(212,168,87,0.28)";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.roundRect(16, 16, W - 32, H - 32, 8);
+  ctx.stroke();
+
+  // Header
+  ctx.textAlign = "left";
+  ctx.fillStyle = "rgba(212,168,87,0.95)";
+  ctx.font = `600 17px ${MONO_FONT}`;
+  ctx.fillText("PATENT", 38, 62);
+
+  // Mark — the big roman numeral, right-aligned
+  ctx.textAlign = "right";
+  ctx.fillStyle = "#f0c674";
+  ctx.shadowColor = "rgba(240,198,116,0.5)";
+  ctx.shadowBlur = 12;
+  ctx.font = `700 46px ${DISPLAY_FONT}`;
+  ctx.fillText(patent.mark, W - 38, 68);
+  ctx.shadowBlur = 0;
+
+  // Divider
+  ctx.strokeStyle = "rgba(212,168,87,0.45)";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(38, 92);
+  ctx.lineTo(W - 38, 92);
+  ctx.stroke();
+
+  // Title — the body of the plaque
+  ctx.textAlign = "left";
+  ctx.fillStyle = "#fdf6e8";
+  ctx.shadowColor = "rgba(240,198,116,0.28)";
+  ctx.shadowBlur = 7;
+  ctx.font = `700 33px ${DISPLAY_FONT}`;
+  wrapText(ctx, patent.title, 38, 150, W - 76, 40);
+  ctx.shadowBlur = 0;
+
+  // Footer block — role, assignee, status
+  ctx.fillStyle = "rgba(212,168,87,0.85)";
+  ctx.font = `600 17px ${MONO_FONT}`;
+  ctx.fillText(patent.role.toUpperCase(), 38, H - 108);
+  ctx.fillStyle = "rgba(255,255,255,0.62)";
+  ctx.font = `400 17px ${MONO_FONT}`;
+  ctx.fillText(patent.assignee.toUpperCase(), 38, H - 82);
+
+  // Status pill
+  ctx.beginPath();
+  ctx.roundRect(38, H - 64, 96, 28, 14);
+  ctx.fillStyle = "rgba(212,168,87,0.16)";
+  ctx.fill();
+  ctx.strokeStyle = "rgba(212,168,87,0.6)";
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.fillStyle = "#f0c674";
+  ctx.font = `600 15px ${MONO_FONT}`;
+  ctx.textAlign = "center";
+  ctx.fillText(patent.status.toUpperCase(), 86, H - 45);
 
   return toTexture(canvas);
 }

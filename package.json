@@ -1,12 +1,14 @@
 {
-  "name": "rocketwebsite",
+  "name": "portfolio",
   "version": "0.1.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "build:pages": "NEXT_PUBLIC_BASE_PATH=/portfolio NEXT_PUBLIC_SITE_ORIGIN=https://zephyrsai.github.io next build",
+    "serve:out": "npx --yes serve out -l 4000"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.7",

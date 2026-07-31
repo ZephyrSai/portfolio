@@ -5,12 +5,14 @@ import { useFrame } from "@react-three/fiber";
 import { useTexture } from "@react-three/drei";
 import * as THREE from "three";
 import {
+  GATES,
   ABOUT_PLANET,
   CONTACT_SUN,
   PROJECTS_PLANET,
   PROJECTS_RING_TILT,
   sectionProgress,
 } from "@/lib/journey";
+import { asset } from "@/lib/config";
 import { scrollState } from "@/lib/scroll";
 import { makeGlowTexture, makeTextTexture } from "@/lib/textures";
 
@@ -196,10 +198,27 @@ const RING_FRAG = /* glsl */ `
     float t = clamp((r - uInner) / (uOuter - uInner), 0.0, 1.0);
     float a = atan(vLocal.y, vLocal.x) - uTime * 0.02;
 
-    // Concentric streaks (radius-driven) + seamless angular variation
+    // Concentric streaks (radius-driven) + seamless angular variation.
+    //
+    // The ring is viewed almost edge-on for much of the orbit lap, so a single
+    // pixel can span a large range of r. Sampling high-frequency radial noise
+    // there aliases hard and the whole ring crawls and flickers as the camera
+    // moves. fwidth(r) tells us how much r changes per pixel; each octave is
+    // faded out once its detail is finer than the pixel can resolve — the
+    // standard analytic-antialiasing trick, and much cheaper than more MSAA.
+    float px = fwidth(r);
+    float lodFine  = 1.0 - smoothstep(0.10, 0.45, px * 3.4);
+    float lodFine2 = 1.0 - smoothstep(0.10, 0.45, px * 9.0);
+
     float fine = vnoise(vec3(r * 3.4, 17.0, 0.0));
     float fine2 = vnoise(vec3(r * 9.0, 4.2, 0.0));
     float az = vnoise(vec3(cos(a) * 2.4 + 4.0, sin(a) * 2.4, r * 0.5));
+
+    // As detail drops out, fade toward the mean (0.5) rather than to zero, so
+    // the ring keeps its density instead of thinning at grazing angles.
+    fine  = mix(0.5, fine,  lodFine);
+    fine2 = mix(0.5, fine2, lodFine2);
+
     float streak = fine * 0.65 + fine2 * 0.55;
     streak *= 0.7 + az * 0.55;
 
@@ -262,16 +281,16 @@ function prepAlbedo(tex: THREE.Texture | THREE.Texture[]) {
   }
 }
 
-useTexture.preload("/textures/4k_earth_daymap.webp");
-useTexture.preload("/textures/4k_earth_nightmap.webp");
-useTexture.preload("/textures/4k_earth_clouds.webp");
-useTexture.preload("/textures/2k_mars.webp");
-useTexture.preload("/textures/2k_neptune.webp");
-useTexture.preload("/textures/4k_sun.webp");
-useTexture.preload("/textures/2k_saturn.webp");
-useTexture.preload("/textures/2k_saturn_ring_alpha.png");
-useTexture.preload("/textures/2k_jupiter.webp");
-useTexture.preload("/textures/2k_moon.webp");
+useTexture.preload(asset("/textures/4k_earth_daymap.webp"));
+useTexture.preload(asset("/textures/4k_earth_nightmap.webp"));
+useTexture.preload(asset("/textures/4k_earth_clouds.webp"));
+useTexture.preload(asset("/textures/2k_mars.webp"));
+useTexture.preload(asset("/textures/2k_neptune.webp"));
+useTexture.preload(asset("/textures/4k_sun.webp"));
+useTexture.preload(asset("/textures/2k_saturn.webp"));
+useTexture.preload(asset("/textures/2k_saturn_ring_alpha.png"));
+useTexture.preload(asset("/textures/2k_jupiter.webp"));
+useTexture.preload(asset("/textures/2k_moon.webp"));
 
 const smoothstep = THREE.MathUtils.smoothstep;
 
@@ -397,9 +416,9 @@ function AboutPlanet() {
 
   const [dayMap, nightMap, cloudMap] = useTexture(
     [
-      "/textures/4k_earth_daymap.webp",
-      "/textures/4k_earth_nightmap.webp",
-      "/textures/4k_earth_clouds.webp",
+      asset("/textures/4k_earth_daymap.webp"),
+      asset("/textures/4k_earth_nightmap.webp"),
+      asset("/textures/4k_earth_clouds.webp"),
     ],
     prepAlbedo
   );
@@ -509,7 +528,7 @@ function AboutPlanet() {
 function ProjectsPlanet() {
   const planetRef = useRef<THREE.Mesh>(null);
 
-  const neptuneMap = useTexture("/textures/2k_neptune.webp", prepAlbedo);
+  const neptuneMap = useTexture(asset("/textures/2k_neptune.webp"), prepAlbedo);
 
   const surfaceMat = useMemo(
     () =>
@@ -554,7 +573,11 @@ function ProjectsPlanet() {
     surfaceMat.uniforms.uTime.value = t;
     ringMat.uniforms.uTime.value = t;
     // Ring + atmosphere glow stay quiet until the voyage nears the reveal
-    const reveal = smoothstep(scrollState.progress, 0.5, 0.64);
+    const reveal = smoothstep(
+      scrollState.progress,
+      GATES.projectsRingReveal[0],
+      GATES.projectsRingReveal[1]
+    );
     ringMat.uniforms.uReveal.value = reveal;
     atmoMat.uniforms.uIntensity.value = 1.2 * (0.22 + 0.78 * reveal);
   });
@@ -594,7 +617,7 @@ function ProjectsPlanet() {
 /* ------------------------------------------------------------------ */
 
 function ContactSun() {
-  const sunTex = useTexture("/textures/4k_sun.webp", prepAlbedo);
+  const sunTex = useTexture(asset("/textures/4k_sun.webp"), prepAlbedo);
 
   const sunMat = useMemo(
     () =>
@@ -659,7 +682,10 @@ function ContactSun() {
     sunMat.uniforms.uTime.value = state.clock.elapsedTime;
     connector.material.opacity = fadeContact(scrollState.progress) * 0.7;
     // Halo + light swell only as the voyage approaches the finale
-    const rv = 0.12 + 0.88 * smoothstep(scrollState.progress, 0.62, 0.78);
+    const rv =
+      0.12 +
+      0.88 *
+        smoothstep(scrollState.progress, GATES.sunSwell[0], GATES.sunSwell[1]);
     // Impact flare: the sun brightens and its halo swells when rammed
     const imp = scrollState.impact;
     sunMat.uniforms.uReveal.value = rv;
@@ -711,11 +737,11 @@ function BackgroundPlanets() {
 
   const [saturnMap, saturnRingMap, jupiterMap, moonMap, marsMap] = useTexture(
     [
-      "/textures/2k_saturn.webp",
-      "/textures/2k_saturn_ring_alpha.png",
-      "/textures/2k_jupiter.webp",
-      "/textures/2k_moon.webp",
-      "/textures/2k_mars.webp",
+      asset("/textures/2k_saturn.webp"),
+      asset("/textures/2k_saturn_ring_alpha.png"),
+      asset("/textures/2k_jupiter.webp"),
+      asset("/textures/2k_moon.webp"),
+      asset("/textures/2k_mars.webp"),
     ],
     prepAlbedo
   );

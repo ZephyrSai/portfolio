@@ -10,6 +10,8 @@ import HeroOverlay from "@/components/dom/HeroOverlay";
 import SectionOverlays from "@/components/dom/SectionOverlays";
 import ProjectModal from "@/components/dom/ProjectModal";
 import HUDRail from "@/components/dom/HUDRail";
+import MobileSectionRail from "@/components/dom/MobileSectionRail";
+import ScrollCue from "@/components/dom/ScrollCue";
 import SocialRail from "@/components/dom/SocialRail";
 import ImpactFlash from "@/components/dom/ImpactFlash";
 import CustomCursor from "@/components/dom/CustomCursor";
@@ -44,6 +46,8 @@ export default function Home() {
       <HeroOverlay />
       <SectionOverlays />
       <HUDRail />
+      <MobileSectionRail />
+      <ScrollCue />
       <SocialRail />
       <ProjectModal />
       <ImpactFlash />

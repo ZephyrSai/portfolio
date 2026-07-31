@@ -9,8 +9,9 @@ import { scrollToSection, useCurrentSection, useScrollRaf } from "@/lib/scroll";
 const LINKS: { id: SectionId; num: string; label: string }[] = [
   { id: "about", num: "01", label: "About" },
   { id: "experience", num: "02", label: "Work" },
-  { id: "projects", num: "03", label: "Projects" },
-  { id: "contact", num: "04", label: "Contact" },
+  { id: "patents", num: "03", label: "Patents" },
+  { id: "projects", num: "04", label: "Projects" },
+  { id: "contact", num: "05", label: "Contact" },
 ];
 
 export default function Navbar() {
@@ -41,23 +42,23 @@ export default function Navbar() {
     >
       <div
         ref={barRef}
-        className="relative flex h-20 w-full items-center justify-between px-8 transition-[background,box-shadow] duration-500 lg:px-14"
+        className="relative flex h-[60px] w-full items-center justify-between px-4 transition-[background,box-shadow] duration-500 sm:px-6 lg:h-20 lg:px-14"
       >
         {/* Logo */}
         <button
           type="button"
           data-cursor
           onClick={() => scrollToSection("hero")}
-          className="pointer-events-auto"
+          className="pointer-events-auto -m-2 p-2"
           aria-label="Back to top"
         >
-          <span className="font-display text-2xl font-bold leading-none text-star">
-            ab<span className="text-cyan">.</span>
+          <span className="font-display text-xl font-bold leading-none text-star lg:text-2xl">
+            sp<span className="text-cyan">.</span>
           </span>
         </button>
 
         {/* Center links */}
-        <nav className="pointer-events-auto absolute left-1/2 hidden -translate-x-1/2 items-center gap-9 lg:flex">
+        <nav className="pointer-events-auto absolute left-1/2 hidden -translate-x-1/2 items-center gap-7 lg:flex">
           {LINKS.map((link) => {
             const isActive = active === link.id;
             return (
@@ -86,11 +87,11 @@ export default function Navbar() {
 
         {/* Résumé */}
         <a
-          href={PROFILE.resume}
+          href={PROFILE.resumeHref}
           target="_blank"
           rel="noopener noreferrer"
           data-cursor
-          className="pointer-events-auto rounded-full border border-cyan/60 px-6 py-2 font-mono text-xs uppercase tracking-hud text-cyan-bright transition-all duration-300 hover:bg-cyan/15 hover:shadow-[0_0_24px_rgba(76,201,240,0.4)]"
+          className="pointer-events-auto rounded-full border border-cyan/60 px-4 py-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-cyan-bright transition-all duration-300 hover:bg-cyan/15 hover:shadow-[0_0_24px_rgba(76,201,240,0.4)] lg:px-6 lg:py-2 lg:text-xs lg:tracking-hud"
         >
           Résumé ↗
         </a>

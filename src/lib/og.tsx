@@ -5,7 +5,7 @@ export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 export const alt = `${PROFILE.name} — ${PROFILE.role}`;
 
-const STACK = "React · Next.js · TypeScript · Laravel · Flutter · AI";
+const STACK = "IoT · Digital Twins · Edge AI · LoRaWAN · SCADA · ESG";
 const DOMAIN = SITE_URL.replace(/^https?:\/\//, "");
 
 /**
@@ -42,7 +42,7 @@ export function renderOgImage() {
           }}
         >
           <div style={{ display: "flex" }}>PORTFOLIO</div>
-          <div style={{ display: "flex" }}>SDE · FULL-STACK · AI</div>
+          <div style={{ display: "flex" }}>AI · SMART CITY · IOT</div>
         </div>
 
         <div style={{ display: "flex", flexDirection: "column" }}>

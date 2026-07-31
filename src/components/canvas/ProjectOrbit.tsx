@@ -11,7 +11,8 @@ import {
   sectionProgress,
 } from "@/lib/journey";
 import { scrollState } from "@/lib/scroll";
-import { PROJECTS, type Project } from "@/lib/data";
+import { useCoarsePointer } from "@/lib/media";
+import { PROJECTS, type Project, type ProjectCategory } from "@/lib/data";
 import { useUIStore } from "@/lib/store";
 import {
   makeGlowTexture,
@@ -32,17 +33,75 @@ const CARD_W = 4.8;
 const CARD_H = 3.0;
 const GLOW_W = 5.0;
 const GLOW_H = 3.2;
+/**
+ * The pickable plane is deliberately larger than the artwork. Fingers are
+ * imprecise and the cards are small at orbit distance — without the margin,
+ * tapping a card on a phone is a coin flip.
+ */
+const HIT_W = 6.4;
+const HIT_H = 4.2;
 
-const CAROUSEL_SPEED = 0.018; // rad/s
+/**
+ * Carousel drift, rad/s at full scroll speed. The camera already laps the
+ * planet as you scroll; this is only a slow counter-drift for life, so it
+ * stays well below the lap rate — otherwise the cards move twice and the
+ * titles never hold still long enough to read.
+ */
+const CAROUSEL_SPEED = 0.006;
+
+/** Fraction of ambient drift left once the visitor stops scrolling. */
+const CALM_MOTION = 0.1;
 const HOVER_SCALE = 1.14;
 const GLOW_BASE = 0.3;
 const GLOW_HOVER = 0.6;
+/**
+ * Touch has no hover, so the cards would sit inert with no hint that they do
+ * anything. A brighter resting glow on coarse pointers is the affordance.
+ */
+const GLOW_BASE_TOUCH = 0.46;
+/** How long a tap's highlight lingers before releasing. */
+const TAP_FEEDBACK_MS = 900;
 
 // Three staggered lanes (radius + height) so adjacent cards never stack
-// in projection, even with 7 cards and the orbit-time scale boost.
+// in projection, even with the orbit-time scale boost.
 const LANE_RADIUS: [number, number, number] = [19, 23.5, 27.5];
 const LANE_Y: [number, number, number] = [-1.8, 0.5, 2.6];
-const STEP = (Math.PI * 2) / PROJECTS.length;
+
+/** Category decides the lane: delivered work flies closest, toys furthest. */
+const LANE_OF: Record<ProjectCategory, 0 | 1 | 2> = {
+  flagship: 0,
+  labs: 1,
+  play: 2,
+};
+
+/** Radial phase per lane so cards in different lanes never line up. */
+const LANE_PHASE: Record<ProjectCategory, number> = {
+  flagship: 0,
+  labs: 0.42,
+  play: 0.84,
+};
+
+/**
+ * Precomputed lane + angle per project. Cards are spread evenly *within
+ * their own lane* rather than across the whole set, so adding a project to
+ * one category never re-spaces the others.
+ */
+const LAYOUT = (() => {
+  const total: Record<string, number> = {};
+  for (const p of PROJECTS) total[p.category] = (total[p.category] ?? 0) + 1;
+
+  const seen: Record<string, number> = {};
+  const map = new Map<string, { lane: 0 | 1 | 2; angle: number }>();
+  for (const p of PROJECTS) {
+    const i = seen[p.category] ?? 0;
+    seen[p.category] = i + 1;
+    map.set(p.id, {
+      lane: LANE_OF[p.category],
+      angle: LANE_PHASE[p.category] + (i * Math.PI * 2) / total[p.category],
+    });
+  }
+  return map;
+})();
 
 const _parentQ = new THREE.Quaternion();
 
@@ -50,8 +109,8 @@ const _parentQ = new THREE.Quaternion();
 function revealAlpha(): number {
   const sp = sectionProgress(scrollState.progress, "projects");
   return (
-    THREE.MathUtils.smoothstep(sp, 0.04, 0.22) *
-    (1 - THREE.MathUtils.smoothstep(sp, 0.9, 1))
+    THREE.MathUtils.smoothstep(sp, 0.03, 0.16) *
+    (1 - THREE.MathUtils.smoothstep(sp, 0.93, 1))
   );
 }
 
@@ -69,20 +128,30 @@ function hexToRgba(hex: string, alpha: number): string {
 
 type CardProps = {
   project: Project;
-  index: number;
   cardGeo: THREE.PlaneGeometry;
   glowGeo: THREE.PlaneGeometry;
+  hitGeo: THREE.PlaneGeometry;
+  hitMat: THREE.Material;
+  coarse: boolean;
 };
 
-function ProjectCard({ project, index, cardGeo, glowGeo }: CardProps) {
+function ProjectCard({
+  project,
+  cardGeo,
+  glowGeo,
+  hitGeo,
+  hitMat,
+  coarse,
+}: CardProps) {
   const billboardRef = useRef<THREE.Group>(null);
   const alphaRef = useRef(0);
-  const targets = useRef({ scale: 1, glow: GLOW_BASE });
-  const glowCurrent = useRef(GLOW_BASE);
+  const glowRest = coarse ? GLOW_BASE_TOUCH : GLOW_BASE;
+  const targets = useRef({ scale: 1, glow: glowRest });
+  const glowCurrent = useRef(glowRest);
   const hoverScale = useRef(1);
+  const tapTimer = useRef<number | null>(null);
 
-  const lane = index % 3;
-  const angle = index * STEP;
+  const { lane, angle } = LAYOUT.get(project.id)!;
   const radius = LANE_RADIUS[lane];
   const yOff = LANE_Y[lane];
 
@@ -152,20 +221,42 @@ function ProjectCard({ project, index, cardGeo, glowGeo }: CardProps) {
     glowMat.opacity = glowCurrent.current * alpha;
   });
 
-  const onPointerOver = (e: ThreeEvent<PointerEvent>) => {
-    e.stopPropagation();
-    if (alphaRef.current < 0.5) return;
-    useUIStore.getState().setHoveredProject(project.id);
+  const highlight = () => {
     targets.current.scale = HOVER_SCALE;
     targets.current.glow = GLOW_HOVER;
   };
 
+  const release = () => {
+    targets.current.scale = 1;
+    targets.current.glow = glowRest;
+  };
+
+  const onPointerOver = (e: ThreeEvent<PointerEvent>) => {
+    // Touch synthesises a pointerover on tap; the tap handler owns feedback
+    // there, and honouring both would leave the card stuck enlarged.
+    if (coarse) return;
+    e.stopPropagation();
+    if (alphaRef.current < 0.5) return;
+    useUIStore.getState().setHoveredProject(project.id);
+    highlight();
+  };
+
   const onPointerOut = (e: ThreeEvent<PointerEvent>) => {
+    if (coarse) return;
     e.stopPropagation();
     const store = useUIStore.getState();
     if (store.hoveredProject === project.id) store.setHoveredProject(null);
-    targets.current.scale = 1;
-    targets.current.glow = GLOW_BASE;
+    release();
+  };
+
+  /** Immediate visual acknowledgement — a tap should feel like it landed. */
+  const onPointerDown = (e: ThreeEvent<PointerEvent>) => {
+    if (!coarse) return;
+    e.stopPropagation();
+    if (alphaRef.current < 0.5) return;
+    highlight();
+    if (tapTimer.current) window.clearTimeout(tapTimer.current);
+    tapTimer.current = window.setTimeout(release, TAP_FEEDBACK_MS);
   };
 
   const onClick = (e: ThreeEvent<MouseEvent>) => {
@@ -174,6 +265,12 @@ function ProjectCard({ project, index, cardGeo, glowGeo }: CardProps) {
     if (sectionAt(scrollState.progress) !== "projects") return;
     useUIStore.getState().setSelectedProject(project.id);
   };
+
+  useEffect(() => {
+    return () => {
+      if (tapTimer.current) window.clearTimeout(tapTimer.current);
+    };
+  }, []);
 
   return (
     <group rotation={[0, angle, 0]}>
@@ -184,12 +281,16 @@ function ProjectCard({ project, index, cardGeo, glowGeo }: CardProps) {
           position={[0, 0, -0.05]}
           renderOrder={17}
         />
+        <mesh geometry={cardGeo} material={cardMat} renderOrder={18} />
+        {/* Invisible oversized picker, in front of the artwork. Kept separate
+            so the generous touch margin never affects what's drawn. */}
         <mesh
-          geometry={cardGeo}
-          material={cardMat}
-          renderOrder={18}
+          geometry={hitGeo}
+          material={hitMat}
+          position={[0, 0, 0.02]}
           onPointerOver={onPointerOver}
           onPointerOut={onPointerOut}
+          onPointerDown={onPointerDown}
           onClick={onClick}
         />
       </group>
@@ -211,14 +312,24 @@ const SATS = [
 /* ------------------------------------------------------------------ */
 
 export default function ProjectOrbit() {
+  const coarse = useCoarsePointer();
   const rootRef = useRef<THREE.Group>(null);
+  /** Ambient clock, advanced at a scroll-aware rate rather than wall time. */
+  const orbitClock = useRef(0);
   const carouselRef = useRef<THREE.Group>(null);
   const satRefs = useRef<(THREE.Mesh | null)[]>([null, null]);
 
-  const { cardGeo, glowGeo, satGeo, satMat } = useMemo(() => {
+  const { cardGeo, glowGeo, hitGeo, hitMat, satGeo, satMat } = useMemo(() => {
     return {
       cardGeo: new THREE.PlaneGeometry(CARD_W, CARD_H),
       glowGeo: new THREE.PlaneGeometry(GLOW_W, GLOW_H),
+      hitGeo: new THREE.PlaneGeometry(HIT_W, HIT_H),
+      hitMat: new THREE.MeshBasicMaterial({
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+        colorWrite: false,
+      }),
       satGeo: new THREE.BoxGeometry(0.3, 0.3, 0.3),
       satMat: new THREE.MeshStandardMaterial({
         color: "#0a1220",
@@ -237,18 +348,23 @@ export default function ProjectOrbit() {
     return () => {
       cardGeo.dispose();
       glowGeo.dispose();
+      hitGeo.dispose();
+      hitMat.dispose();
       satGeo.dispose();
       satMat.dispose();
     };
-  }, [cardGeo, glowGeo, satGeo, satMat]);
+  }, [cardGeo, glowGeo, hitGeo, hitMat, satGeo, satMat]);
 
-  useFrame((state, delta) => {
+  useFrame((_state, delta) => {
     const root = rootRef.current;
     const carousel = carouselRef.current;
     if (!root || !carousel) return;
 
-    // Slow orbital revolution around the ring's local Y
-    carousel.rotation.y += CAROUSEL_SPEED * delta;
+    // Slow orbital revolution around the ring's local Y, damped to almost
+    // nothing once the visitor parks — a card has to hold still to be read.
+    const motion = 1 - (1 - CALM_MOTION) * scrollState.calm;
+    carousel.rotation.y += CAROUSEL_SPEED * delta * motion;
+    orbitClock.current += delta * motion;
 
     const alpha = revealAlpha();
     // Invisible meshes don't raycast — gates hover/click for free
@@ -261,8 +377,9 @@ export default function ProjectOrbit() {
       if (store.hoveredProject) store.setHoveredProject(null);
     }
 
-    // Mini-satellites drifting on their own lanes
-    const t = state.clock.elapsedTime;
+    // Mini-satellites drifting on their own lanes — on the same calmed clock
+    // so nothing in the ring keeps racing while the cards are being read.
+    const t = orbitClock.current;
     satMat.opacity = alpha * 0.85;
     for (let i = 0; i < SATS.length; i++) {
       const sat = satRefs.current[i];
@@ -287,13 +404,15 @@ export default function ProjectOrbit() {
       visible={false}
     >
       <group ref={carouselRef}>
-        {PROJECTS.map((project, i) => (
+        {PROJECTS.map((project) => (
           <ProjectCard
             key={project.id}
             project={project}
-            index={i}
             cardGeo={cardGeo}
             glowGeo={glowGeo}
+            hitGeo={hitGeo}
+            hitMat={hitMat}
+            coarse={coarse}
           />
         ))}
       </group>

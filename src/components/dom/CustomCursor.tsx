@@ -1,24 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import { useEffect, useRef } from "react";
+import { useFinePointer } from "@/lib/media";
 import { useUIStore } from "@/lib/store";
 
 const RING_SIZE = 34;
 const DOT_SIZE = 6;
 const INTERACTIVE = "a[href], button, [data-cursor]";
-
-/** SSR-safe "(pointer: fine)" media query subscription. */
-function useFinePointer(): boolean {
-  return useSyncExternalStore(
-    (onChange) => {
-      const mq = window.matchMedia("(pointer: fine)");
-      mq.addEventListener("change", onChange);
-      return () => mq.removeEventListener("change", onChange);
-    },
-    () => window.matchMedia("(pointer: fine)").matches,
-    () => false
-  );
-}
 
 export default function CustomCursor() {
   const fine = useFinePointer();

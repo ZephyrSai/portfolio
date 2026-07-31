@@ -1,12 +1,17 @@
+import { asset } from "@/lib/config";
 import type { MetadataRoute } from "next";
+
+/** Baked at build time — required by `output: "export"`. */
+export const dynamic = "force-static";
+
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Abhishek Badar — Software Development Engineer",
-    short_name: "Abhishek Badar",
+    name: "Sai Prashaanth — Solutions Architect, AI · Smart City · IoT",
+    short_name: "Sai Prashaanth",
     description:
-      "Portfolio of Abhishek Badar, a Software Development Engineer building end-to-end web, mobile, backend, and AI systems.",
-    start_url: "/",
+      "Portfolio of Sai Prashaanth, a Solutions Architect building AI, Smart City and Industrial IoT systems — command centres, digital twins, LPWAN fleets and ESG platforms.",
+    start_url: asset("/") || "/",
     display: "standalone",
     background_color: "#02010a",
     theme_color: "#02010a",
@@ -14,7 +19,7 @@ export default function manifest(): MetadataRoute.Manifest {
     categories: ["portfolio", "technology", "productivity"],
     icons: [
       {
-        src: "/favicon.svg",
+        src: asset("/favicon.svg"),
         sizes: "any",
         type: "image/svg+xml",
       },

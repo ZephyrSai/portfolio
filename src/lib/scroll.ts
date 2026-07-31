@@ -26,7 +26,28 @@ export const scrollState = {
    * reverses if you scroll back up. Every finale effect reads THIS.
    */
   impact: 0,
+  /**
+   * READING CALM: 1 once the visitor has stopped scrolling, 0 while moving.
+   *
+   * The camera and rocket are pure functions of scroll, so they freeze the
+   * moment you stop — but ambient motion (the patent belt's ring, the projects
+   * carousel, glow pulses) runs on wall-clock time and would keep drifting the
+   * text under your eyes forever. Anything that moves on its own scales its
+   * speed by `1 - calm` so parking to read actually settles the scene.
+   *
+   * Asymmetric on purpose: settles gently, wakes instantly.
+   */
+  calm: 0,
 };
+
+/** Below this |velocity| (progress/sec) the visitor counts as parked. */
+const CALM_LO = 0.004;
+/** Above this, fully in motion. Between the two it eases. */
+const CALM_HI = 0.02;
+/** Settling into calm — slow enough that a pause doesn't snap the scene still. */
+const CALM_LAMBDA = 1.9;
+/** Waking out of calm — near-instant, so motion resumes with the first nudge. */
+const CALM_WAKE_LAMBDA = 14;
 
 /** Easing rate for the slow-mo blast — ~0.7 ⇒ ≈4s to fully play out. */
 const IMPACT_LAMBDA = 0.7;
@@ -47,6 +68,18 @@ export function initSmoothScroll(): () => void {
     duration: 1.35,
     smoothWheel: true,
     easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+    // A single trackpad flick used to clear an entire landmark. Damping the
+    // wheel keeps one gesture to roughly one beat of the journey.
+    wheelMultiplier: 0.72,
+    /**
+     * Route touch through Lenis instead of letting the OS fling the page.
+     * Native momentum on iOS/Android is long and uninterruptible — it would
+     * sail straight past a landmark no matter how wide the dwell window is.
+     * With syncTouch the same easing governs finger and wheel alike.
+     */
+    syncTouch: true,
+    touchMultiplier: 1.1,
+    syncTouchLerp: 0.09,
   });
   // Handle for programmatic scroll (nav, tests, console debugging)
   (window as unknown as { __lenis: Lenis }).__lenis = lenis;
@@ -78,6 +111,18 @@ export function initSmoothScroll(): () => void {
         : IMPACT_REVERSE_LAMBDA;
     scrollState.impact +=
       (targetImpact - scrollState.impact) * (1 - Math.exp(-lambda * dt));
+
+    // Reading calm — eased so ambient motion glides to rest rather than
+    // stopping dead the instant the wheel does.
+    const speed = Math.abs(scrollState.velocity);
+    const targetCalm =
+      1 -
+      Math.min(1, Math.max(0, (speed - CALM_LO) / (CALM_HI - CALM_LO)));
+    const calmLambda =
+      targetCalm > scrollState.calm ? CALM_LAMBDA : CALM_WAKE_LAMBDA;
+    scrollState.calm +=
+      (targetCalm - scrollState.calm) * (1 - Math.exp(-calmLambda * dt));
+
     lastP = p;
     lastT = now;
     raf = requestAnimationFrame(loop);

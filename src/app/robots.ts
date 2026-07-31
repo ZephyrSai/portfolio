@@ -1,6 +1,10 @@
 import type { MetadataRoute } from "next";
 import { SITE_URL } from "@/lib/data";
 
+/** Baked at build time — required by `output: "export"`. */
+export const dynamic = "force-static";
+
+
 /**
  * Open the site to everyone, and explicitly welcome the major AI answer-engine
  * crawlers — being cited in ChatGPT / Claude / Perplexity / Google AI answers

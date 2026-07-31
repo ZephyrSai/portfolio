@@ -3,7 +3,10 @@
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { sampleRocket } from "@/lib/journey";
+import {
+  GATES,
+  sampleRocket,
+} from "@/lib/journey";
 import { scrollState } from "@/lib/scroll";
 import { makeGlowTexture } from "@/lib/textures";
 
@@ -161,7 +164,7 @@ function makeLiveryTexture(): THREE.CanvasTexture {
   ctx.font = "700 44px 'JetBrains Mono', 'Menlo', monospace";
   ctx.textAlign = "center";
   for (const x of [S * 0.25, S * 0.75]) {
-    ctx.fillText("AB-01", x, 340);
+    ctx.fillText("SP-01", x, 340);
     ctx.save();
     ctx.translate(x, 400);
     ctx.rotate(Math.PI / 4);
@@ -494,7 +497,9 @@ export default function Rocket() {
     root.quaternion.copy(_quat);
 
     // Idle hover on the hero pad, faded out through launch
-    const w = 1 - THREE.MathUtils.smoothstep(p, 0.1, 0.2);
+    const w =
+      1 -
+      THREE.MathUtils.smoothstep(p, GATES.launchWobble[0], GATES.launchWobble[1]);
     if (w > 0.001) {
       root.position.y += Math.sin(t * 1.2) * 0.18 * w;
       yaw.current += 0.1 * d * w;

@@ -5,8 +5,9 @@
 > only one file before working on this project, read this one — then the file it
 > points you to.
 
-**Owner:** Abhishek Badar · **Repo:** `rocketwebsite` · **Live:** https://abhishekbadar.dev
-**Last verified against source:** 2026-07-08
+**Owner:** Sai Prashaanth · **Repo:** `portfolio` · **Live:** https://zephyrsai.github.io/portfolio
+**Original concept & build:** see Credits in `README.md`
+**Last verified against source:** 2026-07-31
 
 ---
 
@@ -15,12 +16,13 @@
 This is a scroll-driven **"space voyage" personal portfolio**. The visitor pilots
 a rocket from a hero launchpad through deep space, and every portfolio section is
 a celestial landmark along the flight path: launch → **Earth** (about) → an **ISS
-station** (work log) → a **corridor of holographic skill cards** → a **ringed gas
-giant** with project cards orbiting it → the **Sun** (contact). Scrolling *is*
-flying — progress `0→1` drives a keyframed camera and rocket along the route. The
-finale is a cinematic, slow-motion **kamikaze impact into the Sun** that plays out
-(and rewinds) as you scroll the last stretch. It was built to replicate two
-AI-generated concept videos; those videos are the design spec.
+station** (work log) → a **corridor of holographic skill cards** → a **belt of gold
+monoliths** carrying the patents → a **ringed gas giant** with project cards
+orbiting it → the **Sun** (contact). Scrolling *is* flying — progress `0→1` drives
+a keyframed camera and rocket along the route. The finale is a cinematic,
+slow-motion **kamikaze impact into the Sun** that plays out (and rewinds) as you
+scroll the last stretch. The original flow was built to replicate two AI-generated
+concept videos; the patent belt is the one landmark added afterwards.
 
 Aesthetic north star: **realistic space assets** (real NASA/Solar System Scope
 textures, real GLB models) framed by a **sci-fi HUD** overlay. Minimal hero text,
@@ -41,45 +43,70 @@ no visual clutter, no blown-out bloom.
 | Animation (DOM) | **motion 12** (`motion/react`) |
 | State | **zustand 5** |
 | Fonts | `next/font/google`: Space Grotesk (display), Inter (body), JetBrains Mono (HUD) |
-| Deploy | Vercel (`vercel.json` forces the `nextjs` framework preset) |
+| Deploy | **Static export** (`output: "export"`) → GitHub Pages via Actions |
 
 > ⚠️ **This is not the Next.js in your training data.** Per `AGENTS.md`, this
 > Next.js version has breaking changes. Read the relevant guide in
 > `node_modules/next/dist/docs/` before writing framework code, and heed
 > deprecation notices.
 
-**Scripts:** `npm run dev` · `npm run build` · `npm run start` · `npm run lint`.
+**Scripts:** `npm run dev` · `npm run build` · `npm run lint` ·
+`npm run build:pages` (static export with the Pages base path) ·
+`npm run serve:out` (preview that export locally).
 Turbopack dev server must be **restarted** to pick up new files added to `/public`.
+
+> **Anything under `/public` must be referenced via `asset()`** from
+> `lib/config.ts`. Next rewrites `basePath` into `<Link>` and its own `_next/*`
+> URLs but not into plain strings, and the scene fetches ~20 textures, three GLB
+> models and an HDRI by raw path — all of which 404 on a project page otherwise.
 
 ---
 
 ## 3. Who it's for — the content
 
 All content is **real** and lives in **`src/lib/data.ts`** (the one file to edit to
-change what the site says). Abhishek Badar — Software Development Engineer.
+change what the site says). Sai Prashaanth — Solutions Architect, AI · Smart City · IoT.
 
-- **Now:** SDE I @ **Xeo Information Systems**, Pune (Mar 2025 – present). Owns full
-  stack: migrating a Laravel Blade frontend to Next.js, building a Flutter app
-  end-to-end (500+ users), designing the Laravel backend, plus production AI
-  (RAG/Pinecone, OCR, N8N automation).
-- **Before:** Associate SWE @ **Refyne**, Bangalore (Aug 2024 – Feb 2025). Internal
-  CRM on Firebase for 150+ users; automations; HR chatbot with Pinecone + LLMs.
-- **Education:** B.Tech IT — RCOEM (2020–2024); **AI Minor — IIT Ropar** (2024–2025);
-  certified Azure · AI · Flutter.
-- **Contact:** `ab15.badar@gmail.com` · GitHub `AbhishekBadar` · LinkedIn
-  `abhishekbadar` · Medium `@abhishekbadar`.
-- **Résumé:** served from `/public/Resume_AbhishekBadar.pdf`.
+- **Now:** Solutions Architect @ **TrafficTech Gulf**, Doha (Aug 2025 – present).
+  Unified Command & Control Centres with AI computer vision, multi-tenant IoT
+  middleware for Ashghal, RoadTwin AI predictive asset management, ATMS platform.
+- **Before:** Head of IoT / Architect @ **ConnectSecure / Netalytics FZCO**, India ·
+  Dubai (May 2023 – Jul 2025); IoT Lead @ **GSPL / Akshaya Patra**, Bengaluru
+  (Oct 2018 – Apr 2023); Embedded Engineer @ **Hashinclude Computech** (Aug 2014 –
+  Jul 2018).
+- **Patents:** four, as inventor / co-inventor, all from the **Cloud FCC** system at
+  **DigitalPetro**. Numbers and filing dates are still `null` in `data.ts` — see the
+  TODO on the `Patent` type.
+- **Education:** M.Tech Software Systems (IoT) — **BITS Pilani**; B.E. ECE — NITMS,
+  Bengaluru. Intel Startup Idea 2016 · Intel Hackathon runner-up 2015.
+- **Contact:** `saiprashaanth@outlook.com` · GitHub `ZephyrSai`. LinkedIn and
+  Academia are `null` in `PROFILE.socials` until URLs are supplied — anything null
+  is simply not rendered.
+- **Résumé:** served from `/public/Resume_SaiPrashaanth.pdf`.
 
 Content collections in `data.ts`:
 - `PROFILE` — name, role, status chip, taglines, bio, `about` (lead/p2/p3 +
-  credentials), email, socials, resume path, site URL.
-- `EXPERIENCE: Job[]` — the two jobs, each with a bullet `points[]` list (drives the
-  tabbed Work panel).
-- `SKILLS: Skill[]` — six modules (`01`–`06`): Frontend, Backend, Mobile, AI &
-  Automation, Tools & Infra, Languages. Drives the 3D skill cards.
-- `PROJECTS: Project[]` — **seven** projects, each with `colorA/colorB` gradient
-  endpoints (used to generate the orbiting card artwork), tags, optional external
-  `link`, and a `featured` flag. Drives the orbiting cards + modal.
+  credentials), email, socials, resume path, site URL. Socials are
+  `Record<SocialKey, string | null>`; nulls are dropped.
+- `SOCIAL_LINKS` — the non-null socials, derived. `SocialRail`, the contact panel
+  and the schema.org `sameAs` block all render from this, so adding a URL in
+  `data.ts` lights it up everywhere at once. Icons live in `dom/socialIcons.tsx`.
+- `EXPERIENCE: Job[]` — the four jobs, each with a short `tab` label and a bullet
+  `points[]` list (drives the tabbed Work panel).
+- `SKILLS: Skill[]` — six modules (`01`–`06`): IoT & Connectivity, Embedded,
+  Edge AI & Vision, GenAI & Agents, Twins & SCADA, Sustainability. Drives the 3D
+  skill cards.
+- `PATENTS: Patent[]` — **four** filings, each with a `mark` (roman numeral shown
+  on the monolith), role, assignee, status and description. `number`,
+  `jurisdiction` and `filed` are **`null` by design** so nothing unverified is
+  published — fill them in and they appear automatically in the panel, the
+  `SeoContent` mirror, `llms-full.txt` and the JSON-LD.
+- `PROJECTS: Project[]` — **21** projects, each with a `category` that decides its
+  orbital lane (`flagship` innermost → `labs` → `play` outermost), `colorA/colorB`
+  gradient endpoints (used to generate the orbiting card artwork), tags, optional
+  external `link`, and a `featured` flag. Drives the orbiting cards + modal.
+  Cards are spaced evenly *within their lane*, so adding one to a category never
+  re-spaces the others.
 - `ARCHIVE_URL` — link to the full GitHub profile.
 
 ---
@@ -89,8 +116,10 @@ Content collections in `data.ts`:
 Three ideas carry the whole site. Understand these and everything else follows.
 
 ### 4.1 The scroll runway (`src/app/page.tsx`)
-The page is a tall empty `<div>` of height `TOTAL_PAGES * 100vh` (**10 screens**,
-`TOTAL_PAGES = 10`). That scroll distance *is* the journey. Everything visible is
+The page is a tall empty `<div>` of height `TOTAL_PAGES * 100vh` (**≈27.6
+screens**). `TOTAL_PAGES` is *computed* from the `LEGS` pacing table, not
+hand-set — see §4.3. That scroll distance *is* the journey, and roughly 18 of
+those screens are readable plateau rather than transit (see §4.3.1). Everything visible is
 either the **fixed 3D canvas** (behind everything, `z-0`) or **fixed DOM overlays**
 (HUD, panels, modal — `z-10`+). Nothing actually scrolls in the document flow; the
 scroll position is read as a progress value and fed to the scene.
@@ -101,14 +130,25 @@ right fonts).
 
 ### 4.2 The scroll state bus (`src/lib/scroll.ts`)
 `initSmoothScroll()` boots Lenis (`duration 1.35`, custom exponential easing) and
-runs one rAF loop that publishes into a **mutable module singleton**:
+runs one rAF loop that publishes into a **mutable module singleton**.
+
+Two Lenis settings matter for pacing. `wheelMultiplier: 0.72` damps the
+trackpad so one flick is about one beat of the journey. `syncTouch: true`
+routes touch through the same easing instead of letting the OS fling the page —
+native momentum is long and uninterruptible and would sail straight past a
+landmark no matter how wide the hold window is. The cost is that Lenis now owns
+touch drags everywhere, so **any nested scrollable region must carry
+`data-lenis-prevent`** (the panel lists in `SectionOverlays`, the modal body)
+or dragging it flies the rocket instead of scrolling the list.
 
 ```ts
-export const scrollState = { progress, velocity, impact }
+export const scrollState = { progress, velocity, impact, calm }
 ```
 
 - `progress` — raw `0..1` down the page.
 - `velocity` — low-pass-filtered progress units/sec (feeds warp streaks + camera shake).
+- `calm` — **1 when parked, 0 while scrolling.** Everything that animates on its
+  own scales by this so the scene settles for reading (see §4.3.2).
 - `impact` — the **slow-motion finale value**. It eases toward `impactProgress(progress)`
   **asymmetrically**: forward it plays cinematically slow (`IMPACT_LAMBDA = 0.7`,
   ≈4s to fully detonate), but scrolling back up **rewinds fast** (`IMPACT_REVERSE_LAMBDA
@@ -127,19 +167,109 @@ the flight. The voyage travels along **−Z**. Key exports:
 
 - **`SECTIONS`** — id/label/`range` `[start,end]` in progress space:
 
-  | Section | id | Progress range | Nav label |
-  |---------|-----|---------------|-----------|
-  | Hero | `hero` | 0.00–0.10 | Home |
-  | Launch | `launch` | 0.10–0.19 | Launch |
-  | About | `about` | 0.19–0.34 | About |
-  | Work | `experience` | 0.34–0.50 | Work |
-  | Skills | `skills` | 0.50–0.62 | Skills |
-  | Projects | `projects` | 0.62–0.80 | Projects |
-  | Contact | `contact` | 0.80–1.00 | Contact |
+  **`SECTIONS` is derived, not written.** The source of truth is the `LEGS`
+  pacing table at the top of the file, measured in **screens** (100vh each):
+
+  | Section | approach | hold | depart | flight span | hold ÷ approach |
+  |---------|---------:|-----:|-------:|-------------|----------------:|
+  | `hero` | 0 | 1.0 | 0.2 | 0.000 → 0.060 | steady |
+  | `launch` | 0.2 | 0.8 | 0.2 | 0.100 → 0.150 | 1.6× slower |
+  | `about` | 0.7 | 1.9 | 0.5 | 0.225 → 0.248 | **6.8× slower** |
+  | `experience` | 0.7 | 2.1 | 0.5 | 0.370 → 0.395 | **9.0× slower** |
+  | `skills` | 0.5 | 2.2 | 0.4 | 0.463 → 0.527 | 2.7× slower |
+  | `patents` | 0.6 | 2.6 | 0.5 | 0.575 → 0.600 | **6.0× slower** |
+  | `projects` | 0.6 | 6.0 | 0.5 | 0.665 → 0.795 | 2.2× slower |
+  | `contact` | 0.7 | 1.7 | 1.1 | 0.865 → 0.885 | **4.7× slower** |
+
+  Total **27.6 screens**. `TOTAL_PAGES`, every raw range, the dwell curve, the
+  panel fade envelopes (`sectionEnvelope`) and the effect gates (`GATES`) all
+  fall out of this table — **change a number here and nothing else needs
+  touching.** That matters: the previous version carried a dozen hand-computed
+  progress constants scattered across six components, and every re-pace left
+  one of them stranded at a stale value.
+
+  `hold` is the readable plateau (see §4.3.1). `sectionAnchor()` returns its
+  midpoint, so nav and rail jumps land parked rather than mid-approach.
+
+  `projects` gets the longest hold on the page because 21 cards have to sweep
+  past in a single 360° lap — 6.0 screens works out to ~0.29 screens per card.
+  `skills` and `projects` stay comparatively fast on purpose: the corridor
+  fly-through and the orbit lap *are* their content.
+
+### 4.3.1 Two clocks: raw progress vs flight progress
+**Raw progress** is what you drive — scroll position over page height. Sections,
+panel envelopes, reveal gates and `impactProgress` all run on raw.
+
+**Flight progress** is what the camera and rocket follow along their keyframed
+paths. `flightProgress(raw)` maps between them through a monotone cubic
+(Fritsch–Carlson) over the `DWELL_POINTS` table, giving every landmark a
+plateau: quick approach, then the flight drops to roughly a quarter speed
+while the panel is readable, then a quick departure.
+
+Slowdown figures are in the `LEGS` table above.
+
+Why it exists: before this, the two clocks were identical and the landmarks ran
+back-to-back with no transit between them. One trackpad flick (~1.5 screens)
+cleared an entire section, so panels slid past mid-read. The fix is structural
+— spending raw scroll without spending flight — rather than simply making the
+page longer.
+
+`sampleCamera` and `sampleRocket` both take **raw** and convert internally, as
+do `projectsOrbitBlend` and `orbitTheta`, so there is exactly one place the
+conversion happens. The monotone spline guarantees scrolling down can never
+walk the flight backwards, whatever control points you choose.
+
+### 4.3.2 Reading calm — `scrollState.calm`
+The camera and rocket are pure functions of scroll, so they freeze the instant
+you stop. **Ambient motion is not**: the patent belt's ring, the projects
+carousel, the mini-satellites and the glow pulses all ran on `clock.elapsedTime`
+and kept drifting forever. Parking to read a plaque meant watching it slide out
+from under you — text you had to chase.
+
+`scrollState.calm` rises to **1** when scroll velocity drops below a threshold
+and falls to **0** the moment you move again (asymmetric: settles over ~1.9λ,
+wakes at ~14λ). Anything that animates on its own multiplies its rate by
+`1 - (1 - CALM_MOTION) * calm`, leaving roughly **10–12%** of nominal drift at
+rest — enough that the scene still breathes, little enough to read against.
+
+Base speeds were cut alongside it: the belt ring **0.055 → 0.017 rad/s**, the
+carousel **0.018 → 0.006 rad/s**. The patent slabs now *sway* (`sin`) instead of
+rotating continuously — a full spin swings a thin slab edge-on and back, which
+flickers behind the plaque.
+
+**If you add anything that moves on its own, put it on a calmed clock**
+(`beltClock` / `orbitClock`) rather than `state.clock.elapsedTime`, or it will
+be the one thing still racing while everything else holds still.
+
+### 4.3.3 Screen-space framing — solved, not eyeballed
+Where the skill cards and patent monoliths sit is **computed**, not hand-placed.
+
+The trap is the aspect ratio. Three.js `fov` is *vertical*, so a portrait phone
+keeps the same vertical framing and crops hard horizontally — at a 17-unit
+viewing distance the usable half-width is about **3.6 world units on a phone
+versus 12.8 on a desktop**. Layouts that look balanced on a laptop can put
+objects completely off-screen on a phone, which is exactly what happened: the
+patent belt was a ring of radius 8.6 and *all four* slabs were off-frame on
+mobile, while skill card 01 was already behind the camera before its section
+became readable.
+
+Two tools in `scripts/` (run with `npx tsx`):
+
+- **`solve.mts`** — inverse placement. Give it a target screen position
+  `(ndcX, ndcY)` and a distance at a moment in the journey; it returns the world
+  coordinate, solved at the *phone* aspect so wider viewports are automatically
+  safe.
+- **`frame2.mts`** — verification. Walks the hold, computes each object's
+  opacity *and* its projected position, and fails if anything **visible** lands
+  off-frame or above the top-banner safe line — at both aspects.
+
+Re-run `frame2.mts` after re-pacing any leg; moving a hold window moves the
+camera, and the layouts are relative to it.
 
 - **Landmark positions** (everything anchors to these `THREE.Vector3`s):
   `ABOUT_PLANET` (−24, 5, −70; r 11) · `STATION` (−14, 2, −96) · `SKILLS_CENTER`
-  (9, −2, −128) · `PROJECTS_PLANET` (−4, −3, −186; r 13, ring 16→30) · `CONTACT_SUN`
+  (9, −2, −128) · `PATENT_FIELD` (6, 0.5, −156; ring r 13) ·
+  `PROJECTS_PLANET` (−4, −3, −186; r 13, ring 16→30) · `CONTACT_SUN`
   (28, 9, −262; r 7) · `IMPACT_POINT` (24.7, 8.2, −256).
 - **Keyframed paths**: `CAMERA_KEYS` (pos + target + fov per progress stop) and
   `ROCKET_KEYS` (pos per stop), both built into **centripetal Catmull-Rom curves**.
@@ -193,7 +323,7 @@ bloom + chromatic aberration mid-blast.
   (LatheGeometry hull with a real ogive profile, extruded swept fins, 3 side boosters
   120° apart, flared engine bell with a hot inner surface, portholes, antenna beacon,
   greebles). Materials are glossy `MeshPhysicalMaterial` with clearcoat, reflecting
-  the HDRI. The **hull livery** ("AB-01" callsign, accent stripes, panel seams) is a
+  the HDRI. The **hull livery** ("SP-01" callsign, accent stripes, panel seams) is a
   canvas texture drawn in code (`makeLiveryTexture`). **Exhaust** is a custom GLSL
   plume shader (white-hot core → cyan → violet edge) per nozzle, plus additive glow
   sprites and an 80-particle **world-space trail** (InstancedMesh, billboarded,
@@ -282,15 +412,20 @@ updates) — **no React re-renders on scroll**.
   `PROFILE.status`), the giant gradient **name** with a blurred glow layer, telemetry
   flourishes, a right-side vertical telemetry column, and the "Scroll To Explore"
   indicator. Motion stagger-reveals on load; fades + lifts out over progress `0.02→0.1`.
-- **`SectionOverlays.tsx`** — the five content panels, each shown by a scroll
+- **`SectionOverlays.tsx`** — the six content panels, each shown by a scroll
   **envelope** (ramp in, hold, ramp out) tuned per section:
   - **01 About** — glass panel slides in from the left (bio lead/p2/p3 + credentials list).
-  - **02 Work** — right-side panel with **tabs** (Xeo / Refyne) and a scrollable bullet
-    list (`onWheel` stop-propagation so you can scroll the list without moving the ship).
+  - **02 Work** — right-side panel with **tabs** (one per job, using `Job.tab`) and a
+    scrollable bullet list (`onWheel` stop-propagation so you can scroll the list
+    without moving the ship).
   - **Skills** — centered "Skill modules online / fly through the calibration corridor" heading.
-  - **03 Projects** — top-left heading + "CLICK A CARD TO INSPECT" hint + archive link.
-  - **04 Contact** — right panel: heading, copy, a big **`mailto:` button** (no backend,
-    no form), social icons, footer.
+  - **03 Patents** — left panel, **gold** rather than cyan (`GOLD_PANEL_STYLE`) so it
+    reads as the same class of object as the monoliths outside it. Scrollable list of
+    all four filings.
+  - **04 Projects** — top-left heading + lane legend + "CLICK A CARD TO INSPECT" hint
+    + archive link.
+  - **05 Contact** — right panel: heading, copy, a big **`mailto:` button** (no backend,
+    no form), social icons (from `SOCIAL_LINKS`), footer.
   - Also renders the bottom-right **"TARGET LOCKED // <project>"** chip when a 3D card
     is hovered (`hoveredProject` from the store).
 - **`ProjectModal.tsx`** — the "mission brief" detail modal (motion spring in,
@@ -341,7 +476,7 @@ Stored under `/public`, loaded at runtime by the scene:
   Ultimate Space Kit, CC0); `iss.glb` (**NASA 3D Resources**, public domain —
   meshopt-compressed, optimized from ~96 MB down to ~13 MB via gltf-transform; drei
   decodes meshopt built-in, no separate draco decoder).
-- **Résumé** — `/public/Resume_AbhishekBadar.pdf`.
+- **Résumé** — `/public/Resume_SaiPrashaanth.pdf`.
 
 Credits are listed in `README.md`. (Sketchfab needs a login; NASA's public-domain GLB
 repo was used for the ISS instead.)
@@ -447,7 +582,7 @@ src/
       CustomCursor.tsx  dot + ring cursor (fine pointers only)
       Loader.tsx        launch-sequence loader (real progress, 9s force-release)
 public/
-  textures/  hdri/  models/  Resume_AbhishekBadar.pdf
+  textures/  hdri/  models/  Resume_SaiPrashaanth.pdf
 docs/
   DESIGN.md   older one-page design brief (partly stale — see §7)
   CONTEXT.md  this file

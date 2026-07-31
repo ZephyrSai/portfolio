@@ -1,13 +1,21 @@
-import { PROFILE, EXPERIENCE, SKILLS, PROJECTS } from "@/lib/data";
+import {
+  PROFILE,
+  EXPERIENCE,
+  SKILLS,
+  PATENTS,
+  PROJECTS,
+  SOCIAL_LINKS,
+} from "@/lib/data";
+import { SOCIAL_LABELS } from "./socialIcons";
 
 /**
  * A complete, semantic, text-only rendering of the portfolio.
  *
  * The visible experience is a WebGL/canvas journey — most of its content
- * (projects, bio, skill detail) never reaches the DOM, so it's invisible to
- * screen readers and to the many AI/search crawlers that don't execute
- * JavaScript. This component mirrors that same content as clean, structured
- * HTML that is always server-rendered into the page.
+ * (projects, bio, skill detail, patents) never reaches the DOM, so it's
+ * invisible to screen readers and to the many AI/search crawlers that don't
+ * execute JavaScript. This component mirrors that same content as clean,
+ * structured HTML that is always server-rendered into the page.
  *
  * It's visually hidden with `sr-only` (not `display:none`), so assistive tech
  * and crawlers read it while sighted users get the 3D scene. This is a
@@ -49,6 +57,22 @@ export default function SeoContent() {
                 <li key={i}>{point}</li>
               ))}
             </ul>
+          </article>
+        ))}
+      </section>
+
+      <section aria-label="Patents">
+        <h2>Patents</h2>
+        {PATENTS.map((patent) => (
+          <article key={patent.id}>
+            <h3>{patent.title}</h3>
+            <p>
+              {patent.role} · {patent.assignee} · {patent.status}
+              {patent.number ? ` · ${patent.number}` : ""}
+              {patent.jurisdiction ? ` · ${patent.jurisdiction}` : ""}
+              {patent.filed ? ` · Filed ${patent.filed}` : ""}
+            </p>
+            <p>{patent.description}</p>
           </article>
         ))}
       </section>
@@ -98,28 +122,19 @@ export default function SeoContent() {
       <section aria-label="Contact">
         <h2>Contact</h2>
         <p>
-          Email:{" "}
-          <a href={`mailto:${PROFILE.email}`}>{PROFILE.email}</a>
+          Email: <a href={`mailto:${PROFILE.email}`}>{PROFILE.email}</a>
         </p>
         <p>Location: {PROFILE.location}</p>
         <ul>
+          {SOCIAL_LINKS.map(({ key, href }) => (
+            <li key={key}>
+              <a href={href} rel="noopener">
+                {SOCIAL_LABELS[key]}
+              </a>
+            </li>
+          ))}
           <li>
-            <a href={PROFILE.socials.github} rel="noopener">
-              GitHub
-            </a>
-          </li>
-          <li>
-            <a href={PROFILE.socials.linkedin} rel="noopener">
-              LinkedIn
-            </a>
-          </li>
-          <li>
-            <a href={PROFILE.socials.medium} rel="noopener">
-              Medium
-            </a>
-          </li>
-          <li>
-            <a href={PROFILE.resume}>Résumé (PDF)</a>
+            <a href={PROFILE.resumeHref}>Résumé (PDF)</a>
           </li>
         </ul>
       </section>

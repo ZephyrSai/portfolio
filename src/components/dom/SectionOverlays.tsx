@@ -1,11 +1,21 @@
 "use client";
 
-import { useRef, useState } from "react";
-import type { CSSProperties, ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { CSSProperties, ReactNode, RefObject } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { ARCHIVE_URL, EXPERIENCE, PROFILE, PROJECTS } from "@/lib/data";
+import {
+  ARCHIVE_URL,
+  EXPERIENCE,
+  PATENTS,
+  PROFILE,
+  PROJECTS,
+  SOCIAL_LINKS,
+} from "@/lib/data";
+import { sectionEnvelope } from "@/lib/journey";
+import { useCoarsePointer } from "@/lib/media";
 import { useScrollRaf } from "@/lib/scroll";
 import { useUIStore } from "@/lib/store";
+import { SOCIAL_ICONS, SOCIAL_LABELS } from "./socialIcons";
 
 /* ------------------------------------------------------------------ */
 /* Scroll envelope helpers                                             */
@@ -16,15 +26,23 @@ function smoothstep(a: number, b: number, x: number): number {
   return t * t * (3 - 2 * t);
 }
 
+/**
+ * Fade envelopes, derived from each section's hold window rather than written
+ * by hand — so re-pacing the journey in `journey.ts` can never leave a panel
+ * fading at the wrong moment. Precomputed once; these run every frame.
+ */
+const ENV = {
+  about: sectionEnvelope("about"),
+  experience: sectionEnvelope("experience"),
+  skills: sectionEnvelope("skills"),
+  patents: sectionEnvelope("patents"),
+  projects: sectionEnvelope("projects"),
+  contact: sectionEnvelope("contact"),
+} as const;
+
 /** alpha ramps in over [a0,a1] and back out over [b0,b1]. */
-function envelope(
-  p: number,
-  a0: number,
-  a1: number,
-  b0: number,
-  b1: number
-): number {
-  return smoothstep(a0, a1, p) * (1 - smoothstep(b0, b1, p));
+function envelope(p: number, e: readonly [number, number, number, number]) {
+  return smoothstep(e[0], e[1], p) * (1 - smoothstep(e[2], e[3], p));
 }
 
 function applyPanel(
@@ -47,65 +65,229 @@ const HIDDEN: CSSProperties = {
   willChange: "opacity, transform",
 };
 
+const PANEL_BG_END = "rgba(6,8,20,0.94)";
+const GOLD_BG_END = "rgba(8,7,12,0.95)";
+
+const PANEL_STYLE: CSSProperties = {
+  background: `linear-gradient(150deg, rgba(14,20,42,0.94), ${PANEL_BG_END})`,
+  boxShadow:
+    "0 0 40px rgba(5,8,20,0.7), 0 0 24px rgba(76,201,240,0.1), inset 0 1px 0 rgba(255,255,255,0.08)",
+  backdropFilter: "blur(18px)",
+};
+
+/** The patents panel runs warm to match the gold monoliths outside it. */
+const GOLD_PANEL_STYLE: CSSProperties = {
+  background: `linear-gradient(150deg, rgba(30,23,13,0.94), ${GOLD_BG_END})`,
+  boxShadow:
+    "0 0 40px rgba(5,8,20,0.7), 0 0 26px rgba(212,168,87,0.14), inset 0 1px 0 rgba(255,255,255,0.07)",
+  backdropFilter: "blur(18px)",
+};
+
+/* ------------------------------------------------------------------ */
+/* Panel shell                                                         */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Below `lg` a panel is a bottom sheet: full width, pinned to the bottom edge,
+ * height-capped so the scene stays visible above it. From `lg` up it returns
+ * to the original floating side panel. The scroll-driven opacity/transform is
+ * written imperatively onto the inner element by `applyPanel`.
+ */
+function PanelShell({
+  side,
+  panelRef,
+  style,
+  border,
+  widthClass,
+  children,
+}: {
+  side: "left" | "right";
+  panelRef: RefObject<HTMLDivElement | null>;
+  style: CSSProperties;
+  border: string;
+  widthClass: string;
+  children: ReactNode;
+}) {
+  return (
+    <div
+      className={`absolute inset-x-0 bottom-0 flex justify-center lg:inset-y-0 lg:bottom-auto lg:items-center ${
+        side === "left"
+          ? "lg:left-0 lg:right-auto lg:justify-start"
+          : "lg:left-auto lg:right-0 lg:justify-end"
+      }`}
+    >
+      <div
+        ref={panelRef}
+        style={{ ...HIDDEN, ...style }}
+        className={`hud-corners pointer-events-auto w-full max-w-[620px] rounded-t-2xl border px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-5 sm:px-6 lg:max-w-[calc(100vw-4rem)] lg:rounded-2xl lg:p-8 lg:pb-8 ${border} ${widthClass} ${
+          side === "left" ? "lg:ml-8 xl:ml-16" : "lg:mr-8 xl:mr-24"
+        }`}
+      >
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Scrollable list with an "there's more" affordance                   */
+/* ------------------------------------------------------------------ */
+
+/**
+ * A capped-height scroll region that says so. Without the fade and the hint,
+ * the Work and Patents lists silently truncate — you cannot tell that four
+ * more bullets exist below the fold.
+ *
+ * `data-lenis-prevent` is essential: with `syncTouch` enabled, Lenis would
+ * otherwise swallow touch drags here and fly the rocket instead of scrolling
+ * the list.
+ */
+function ScrollList({
+  children,
+  fade,
+  accent,
+  className = "",
+  listKey,
+}: {
+  children: ReactNode;
+  fade: string;
+  accent: string;
+  className?: string;
+  listKey?: string | number;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [more, setMore] = useState(false);
+
+  const check = useCallback(() => {
+    const el = ref.current;
+    if (!el) return;
+    setMore(el.scrollHeight - el.clientHeight - el.scrollTop > 12);
+  }, []);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.scrollTop = 0;
+    check();
+    const ro = new ResizeObserver(check);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [check, listKey]);
+
+  return (
+    <div className="relative">
+      <div
+        ref={ref}
+        onScroll={check}
+        onWheel={(e) => e.stopPropagation()}
+        data-lenis-prevent
+        style={{
+          scrollbarWidth: "thin",
+          scrollbarColor: `${accent} transparent`,
+          WebkitOverflowScrolling: "touch",
+        }}
+        className={`overflow-y-auto overscroll-contain pr-2 ${className}`}
+      >
+        {children}
+      </div>
+
+      {/* fade-out + hint, both keyed to "is there more below" */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-14 transition-opacity duration-300"
+        style={{
+          opacity: more ? 1 : 0,
+          background: `linear-gradient(to top, ${fade} 15%, transparent)`,
+        }}
+      />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center transition-opacity duration-300"
+        style={{ opacity: more ? 1 : 0 }}
+      >
+        <span
+          className="animate-blink font-mono text-[9px] tracking-[0.2em]"
+          style={{ color: accent }}
+        >
+          ▾ SCROLL FOR MORE
+        </span>
+      </div>
+    </div>
+  );
+}
+
 /* ------------------------------------------------------------------ */
 /* Small shared bits                                                   */
 /* ------------------------------------------------------------------ */
 
 function Kicker({ children }: { children: ReactNode }) {
   return (
-    <p className="font-mono text-xs tracking-hud text-hud uppercase">
+    <p className="font-mono text-[10px] uppercase tracking-hud text-hud lg:text-xs">
       {children}
     </p>
   );
 }
 
 const CONTACT_COPY =
-  "I'm currently open to new opportunities — full-time, contract, or just a good chat. Whether you have a project idea, a question, or you just want to say hi, my inbox is the best way to reach me.";
+  "I'm open to solutions-architecture and IoT/AI leadership work — smart city, industrial IoT, digital twins, ESG platforms. If you have a system that needs connecting, instrumenting or proving out, my inbox is the fastest route.";
 
 /* ------------------------------------------------------------------ */
 
 export default function SectionOverlays() {
+  const coarse = useCoarsePointer();
+  const tapWord = coarse ? "TAP" : "CLICK";
+
   const aboutRef = useRef<HTMLDivElement>(null);
   const experienceRef = useRef<HTMLDivElement>(null);
   const skillsRef = useRef<HTMLDivElement>(null);
+  const patentsRef = useRef<HTMLDivElement>(null);
   const projectsRef = useRef<HTMLDivElement>(null);
   const contactRef = useRef<HTMLDivElement>(null);
   const lastAbout = useRef(-1);
   const lastExperience = useRef(-1);
   const lastSkills = useRef(-1);
+  const lastPatents = useRef(-1);
   const lastProjects = useRef(-1);
   const lastContact = useRef(-1);
 
   useScrollRaf((p) => {
+    // Each panel is fully opaque for the whole of its section's hold — fading
+    // in during the approach and out during the departure.
     applyPanel(
       aboutRef.current,
       lastAbout,
-      envelope(p, 0.205, 0.235, 0.315, 0.34),
-      (a) => `translateX(${(-40 * (1 - a)).toFixed(2)}px)`
+      envelope(p, ENV.about),
+      (a) => `translateY(${(24 * (1 - a)).toFixed(2)}px)`
     );
     applyPanel(
       experienceRef.current,
       lastExperience,
-      envelope(p, 0.355, 0.39, 0.475, 0.5),
-      (a) => `translateX(${(40 * (1 - a)).toFixed(2)}px)`
+      envelope(p, ENV.experience),
+      (a) => `translateY(${(24 * (1 - a)).toFixed(2)}px)`
     );
     applyPanel(
       skillsRef.current,
       lastSkills,
-      envelope(p, 0.51, 0.54, 0.595, 0.62),
+      envelope(p, ENV.skills),
       (a) => `translateY(${(-18 * (1 - a)).toFixed(2)}px)`
+    );
+    applyPanel(
+      patentsRef.current,
+      lastPatents,
+      envelope(p, ENV.patents),
+      (a) => `translateY(${(24 * (1 - a)).toFixed(2)}px)`
     );
     applyPanel(
       projectsRef.current,
       lastProjects,
-      envelope(p, 0.635, 0.665, 0.775, 0.8),
-      (a) => `translateX(${(-28 * (1 - a)).toFixed(2)}px)`
+      envelope(p, ENV.projects),
+      (a) => `translateY(${(-16 * (1 - a)).toFixed(2)}px)`
     );
     applyPanel(
       contactRef.current,
       lastContact,
-      smoothstep(0.82, 0.875, p),
-      (a) => `translateX(${(40 * (1 - a)).toFixed(2)}px)`
+      envelope(p, ENV.contact),
+      (a) => `translateY(${(24 * (1 - a)).toFixed(2)}px)`
     );
   });
 
@@ -122,120 +304,114 @@ export default function SectionOverlays() {
   return (
     <div className="pointer-events-none fixed inset-0 z-10">
       {/* ============ 01 // ABOUT ============ */}
-      <div className="absolute inset-y-0 left-0 flex items-center">
-        <div
-          ref={aboutRef}
-          style={{
-            ...HIDDEN,
-            background:
-              "linear-gradient(150deg, rgba(14,20,42,0.94), rgba(6,8,20,0.94))",
-            boxShadow:
-              "0 0 40px rgba(5,8,20,0.7), 0 0 24px rgba(76,201,240,0.1), inset 0 1px 0 rgba(255,255,255,0.08)",
-            backdropFilter: "blur(18px)",
-          }}
-          className="hud-corners ml-8 w-[470px] max-w-[calc(100vw-4rem)] rounded-2xl border border-hud/25 p-8 lg:ml-16"
+      <PanelShell
+        side="left"
+        panelRef={aboutRef}
+        style={PANEL_STYLE}
+        border="border-hud/25"
+        widthClass="lg:w-[470px]"
+      >
+        <Kicker>01 // About</Kicker>
+        <h2 className="mt-2 font-display text-[28px] font-bold leading-[1.06] text-star sm:text-[34px] lg:mt-3 lg:text-[40px]">
+          Where hardware meets <span className="text-cyan">the cloud</span>
+        </h2>
+        <ScrollList
+          fade={PANEL_BG_END}
+          accent="rgba(76,201,240,0.55)"
+          className="max-h-[26vh] lg:max-h-[46vh]"
         >
-          <Kicker>01 // About</Kicker>
-          <h2 className="mt-3 font-display text-[40px] font-bold leading-[1.05] text-star">
-            Full stack, fewer <span className="text-cyan">bottlenecks</span>
-          </h2>
-          <p className="mt-5 text-[15px] leading-relaxed text-white/85">
+          <p className="mt-4 text-[14px] leading-relaxed text-white/85 lg:mt-5 lg:text-[15px]">
             {PROFILE.about.lead}
           </p>
-          <p className="mt-4 text-sm leading-relaxed text-white/75">
+          <p className="mt-3 text-[13px] leading-relaxed text-white/75 lg:mt-4 lg:text-sm">
             {PROFILE.about.p2}
           </p>
-          <p className="mt-4 text-sm leading-relaxed text-white/75">
+          <p className="mt-3 text-[13px] leading-relaxed text-white/75 lg:mt-4 lg:text-sm">
             {PROFILE.about.p3}
           </p>
-          <div className="hud-line mt-6" />
-          <ul className="mt-5 space-y-2">
+          <div className="hud-line mt-5 lg:mt-6" />
+          <ul className="mt-4 space-y-2 lg:mt-5">
             {PROFILE.about.credentials.map((cred) => (
               <li
                 key={cred}
-                className="font-mono text-xs uppercase tracking-wide text-star/85"
+                className="font-mono text-[10px] uppercase tracking-wide text-star/85 lg:text-xs"
               >
                 <span className="text-cyan">▹</span> {cred}
               </li>
             ))}
           </ul>
-        </div>
-      </div>
+        </ScrollList>
+      </PanelShell>
 
       {/* ============ 02 // EXPERIENCE ============ */}
-      <div className="absolute inset-y-0 right-0 flex items-center">
-        <div
-          ref={experienceRef}
-          style={{
-            ...HIDDEN,
-            background:
-              "linear-gradient(150deg, rgba(14,20,42,0.94), rgba(6,8,20,0.94))",
-            boxShadow:
-              "0 0 40px rgba(5,8,20,0.7), 0 0 24px rgba(76,201,240,0.1), inset 0 1px 0 rgba(255,255,255,0.08)",
-            backdropFilter: "blur(18px)",
-          }}
-          className="hud-corners pointer-events-auto mr-8 w-[560px] max-w-[calc(100vw-4rem)] rounded-2xl border border-hud/25 p-8 lg:mr-24"
+      <PanelShell
+        side="right"
+        panelRef={experienceRef}
+        style={PANEL_STYLE}
+        border="border-hud/25"
+        widthClass="lg:w-[560px]"
+      >
+        <Kicker>02 // Where I&apos;ve worked</Kicker>
+
+        <div className="mt-3 flex flex-wrap gap-2 lg:mt-4 lg:gap-2.5">
+          {EXPERIENCE.map((j, i) => (
+            <button
+              key={j.company}
+              type="button"
+              data-cursor="hover"
+              onClick={() => setActiveJob(i)}
+              aria-pressed={i === activeJob}
+              className={`min-h-[36px] rounded-full border px-3.5 py-1.5 font-mono text-[10px] uppercase tracking-[0.1em] transition-colors lg:min-h-[40px] lg:px-4 lg:py-2 lg:text-[11px] lg:tracking-[0.12em] ${
+                i === activeJob
+                  ? "border-cyan bg-cyan/15 text-cyan-bright shadow-[0_0_14px_rgba(76,201,240,0.25)]"
+                  : "border-white/20 text-star/70 hover:border-white/40 hover:text-star"
+              }`}
+            >
+              {j.tab}
+            </button>
+          ))}
+        </div>
+
+        <h3 className="mt-4 font-display text-[18px] font-bold leading-snug text-white lg:mt-5 lg:text-[22px]">
+          {job.title} <span className="text-cyan">@ {job.company}</span>
+        </h3>
+        <p className="mt-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-hud/90 lg:mt-2 lg:text-[11px] lg:tracking-[0.18em]">
+          {job.range} · {job.location}
+        </p>
+        <p className="mt-2.5 text-[14px] leading-relaxed text-white/85 lg:mt-3 lg:text-[15px]">
+          {job.blurb}
+        </p>
+
+        <div className="hud-line mt-3 lg:mt-4" />
+
+        <ScrollList
+          listKey={activeJob}
+          fade={PANEL_BG_END}
+          accent="rgba(76,201,240,0.55)"
+          className="mt-3 max-h-[19vh] lg:mt-4 lg:max-h-[300px]"
         >
-          <Kicker>02 // Where I&apos;ve worked</Kicker>
-
-          <div className="mt-4 flex gap-3">
-            {EXPERIENCE.map((j, i) => (
-              <button
-                key={j.company}
-                type="button"
-                data-cursor="hover"
-                onClick={() => setActiveJob(i)}
-                className={`rounded-full border px-5 py-2 font-mono text-xs uppercase tracking-[0.14em] transition-colors ${
-                  i === activeJob
-                    ? "border-cyan bg-cyan/15 text-cyan-bright shadow-[0_0_14px_rgba(76,201,240,0.25)]"
-                    : "border-white/20 text-star/70 hover:border-white/40 hover:text-star"
-                }`}
-              >
-                {j.company.split(" ")[0]}
-              </button>
-            ))}
-          </div>
-
-          <h3 className="mt-5 font-display text-[22px] font-bold leading-snug text-white">
-            {job.title} <span className="text-cyan">@ {job.company}</span>
-          </h3>
-          <p className="mt-2 font-mono text-[11px] uppercase tracking-[0.18em] text-hud/90">
-            {job.range} · {job.location}
-          </p>
-          <p className="mt-3 text-[15px] leading-relaxed text-white/85">
-            {job.blurb}
-          </p>
-
-          <div className="hud-line mt-4" />
-
-          <ul
-            key={activeJob}
-            onWheel={(e) => e.stopPropagation()}
-            style={{
-              scrollbarWidth: "thin",
-              scrollbarColor: "rgba(76,201,240,0.35) transparent",
-            }}
-            className="mt-4 max-h-[300px] space-y-3 overflow-y-auto pr-2"
-          >
+          <ul className="space-y-2.5 pb-5 lg:space-y-3">
             {job.points.map((point) => (
               <li
                 key={point}
-                className="flex gap-3 text-sm leading-relaxed text-white/80"
+                className="flex gap-2.5 text-[13px] leading-relaxed text-white/80 lg:gap-3 lg:text-sm"
               >
                 <span className="mt-0.5 shrink-0 text-cyan">▹</span>
                 <span>{point}</span>
               </li>
             ))}
           </ul>
-        </div>
-      </div>
+        </ScrollList>
+      </PanelShell>
 
       {/* ============ SKILLS ============ */}
-      <div className="absolute inset-x-0 top-28 flex justify-center">
+      {/* Sits below the navbar, the mobile section rail AND the scroll cue on
+          small screens; back to its normal place from lg up. */}
+      <div className="absolute inset-x-0 top-[152px] flex justify-center lg:top-28">
         <div ref={skillsRef} style={HIDDEN} className="px-6 text-center">
           <Kicker>{"// Systems check"}</Kicker>
           <h2
-            className="mt-2 font-display text-[28px] font-bold text-star"
+            className="mt-2 font-display text-[22px] font-bold text-star lg:text-[28px]"
             style={{
               textShadow:
                 "0 0 24px rgba(76,201,240,0.45), 0 0 64px rgba(124,58,237,0.35)",
@@ -243,39 +419,101 @@ export default function SectionOverlays() {
           >
             Skill modules online
           </h2>
-          <p className="mt-2 font-mono text-xs tracking-[0.3em] text-white/40">
+          <p className="mt-2 font-mono text-[10px] tracking-[0.22em] text-white/40 lg:text-xs lg:tracking-[0.3em]">
             FLY THROUGH THE CALIBRATION CORRIDOR
           </p>
         </div>
       </div>
 
-      {/* ============ 03 // PROJECTS ============ */}
-      <div className="absolute left-8 top-28 lg:left-16">
+      {/* ============ 03 // PATENTS ============ */}
+      <PanelShell
+        side="left"
+        panelRef={patentsRef}
+        style={GOLD_PANEL_STYLE}
+        border="border-[#d4a857]/30"
+        widthClass="lg:w-[500px]"
+      >
+        <p className="font-mono text-[10px] uppercase tracking-hud text-[#d4a857] lg:text-xs">
+          03 // Granted ideas
+        </p>
+        <h2 className="mt-2 font-display text-[26px] font-bold leading-[1.06] text-[#fdf6e8] sm:text-[32px] lg:mt-3 lg:text-[38px]">
+          Four patents, one <span className="text-[#f0c674]">forecourt</span>
+        </h2>
+        <p className="mt-3 text-[13px] leading-relaxed text-white/80 lg:mt-4 lg:text-[15px]">
+          All four came out of Cloud FCC at DigitalPetro — the system that takes
+          the forecourt controller out of a fuel station and replaces it with a
+          LoRa mesh of IoT units that reconcile every dispense against the cloud.
+        </p>
+
+        <div
+          className="mt-4 h-px w-full lg:mt-5"
+          style={{
+            background:
+              "linear-gradient(90deg, rgba(212,168,87,0.6), transparent)",
+          }}
+        />
+
+        <ScrollList
+          fade={GOLD_BG_END}
+          accent="rgba(212,168,87,0.6)"
+          className="mt-3 max-h-[24vh] lg:mt-4 lg:max-h-[290px]"
+        >
+          <ul className="space-y-3.5 pb-5 lg:space-y-4">
+            {PATENTS.map((patent) => (
+              <li key={patent.id} className="flex gap-3 lg:gap-3.5">
+                <span className="mt-0.5 w-5 shrink-0 font-display text-base font-bold text-[#f0c674] lg:w-6 lg:text-lg">
+                  {patent.mark}
+                </span>
+                <div>
+                  <p className="font-display text-[14px] font-semibold leading-snug text-[#fdf6e8] lg:text-[15px]">
+                    {patent.title}
+                  </p>
+                  <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.13em] text-[#d4a857]/80 lg:text-[10px] lg:tracking-[0.16em]">
+                    {patent.role} · {patent.assignee} · {patent.status}
+                    {patent.number ? ` · ${patent.number}` : ""}
+                  </p>
+                  <p className="mt-1.5 text-[12px] leading-relaxed text-white/65 lg:text-[13px]">
+                    {patent.description}
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </ScrollList>
+      </PanelShell>
+
+      {/* ============ 04 // PROJECTS ============ */}
+      <div className="absolute left-4 right-4 top-[152px] lg:left-16 lg:right-auto lg:top-28">
         <div ref={projectsRef} style={HIDDEN}>
-          <Kicker>03 // Some things I&apos;ve built</Kicker>
+          <Kicker>04 // Some things I&apos;ve built</Kicker>
           <h2
-            className="mt-2 font-display text-[34px] font-bold text-star"
+            className="mt-2 font-display text-[24px] font-bold text-star lg:text-[34px]"
             style={{ textShadow: "0 0 28px rgba(124,58,237,0.4)" }}
           >
             Projects in orbit
           </h2>
-          <p className="mt-3 animate-blink font-mono text-xs tracking-[0.2em] text-hud">
-            ▸ CLICK A CARD TO INSPECT
+          <p className="mt-2 max-w-[300px] text-[12px] leading-relaxed text-white/55 lg:text-[13px]">
+            Three lanes: delivered systems closest in, open labs in the middle,
+            experiments furthest out.
+          </p>
+          <p className="mt-2.5 animate-blink font-mono text-[10px] tracking-[0.18em] text-hud lg:mt-3 lg:text-xs lg:tracking-[0.2em]">
+            ▸ {tapWord} A CARD TO INSPECT
           </p>
           <a
             href={ARCHIVE_URL}
             target="_blank"
             rel="noreferrer"
             data-cursor="hover"
-            className="pointer-events-auto mt-3 inline-block font-mono text-xs text-star/60 underline-offset-4 transition-colors hover:text-cyan hover:underline"
+            className="pointer-events-auto mt-2.5 inline-block font-mono text-[11px] text-star/60 underline-offset-4 transition-colors hover:text-cyan hover:underline lg:mt-3 lg:text-xs"
           >
             Explore the archive ↗
           </a>
         </div>
       </div>
 
-      {/* target-locked hint chip */}
-      <div className="absolute bottom-8 right-8">
+      {/* target-locked hint chip — desktop only; on touch the tap opens the
+          modal directly, so a hover readout would never fire. */}
+      <div className="absolute bottom-20 right-4 hidden lg:bottom-8 lg:right-8 lg:block">
         <AnimatePresence mode="wait">
           {hovered && (
             <motion.div
@@ -295,92 +533,61 @@ export default function SectionOverlays() {
         </AnimatePresence>
       </div>
 
-      {/* ============ 04 // CONTACT ============ */}
-      <div className="absolute inset-y-0 right-0 flex items-center">
-        <div
-          ref={contactRef}
-          style={{
-            ...HIDDEN,
-            background:
-              "linear-gradient(150deg, rgba(14,20,42,0.94), rgba(6,8,20,0.94))",
-            boxShadow:
-              "0 0 40px rgba(5,8,20,0.7), 0 0 24px rgba(76,201,240,0.1), inset 0 1px 0 rgba(255,255,255,0.08)",
-            backdropFilter: "blur(18px)",
-          }}
-          className="hud-corners pointer-events-auto mr-8 w-[460px] max-w-[calc(100vw-4rem)] rounded-2xl border border-hud/25 p-8 lg:mr-24"
+      {/* ============ 05 // CONTACT ============ */}
+      <PanelShell
+        side="right"
+        panelRef={contactRef}
+        style={PANEL_STYLE}
+        border="border-hud/25"
+        widthClass="lg:w-[460px]"
+      >
+        <Kicker>05 // What&apos;s next</Kicker>
+        <h2 className="mt-2 font-display text-[26px] font-bold leading-[1.08] text-star sm:text-[30px] lg:text-[34px]">
+          Let&apos;s connect something <span className="text-cyan">real</span>.
+        </h2>
+        <p className="mt-3 text-[13px] leading-relaxed text-white/80 lg:mt-4 lg:text-[15px]">
+          {CONTACT_COPY}
+        </p>
+
+        {/* No backend, no forms — straight to the inbox */}
+        <a
+          href={`mailto:${PROFILE.email}`}
+          data-cursor="hover"
+          className="mt-5 block w-full break-all rounded-full bg-gradient-to-r from-cyan to-nebula px-4 py-3 text-center font-display text-[14px] font-semibold tracking-wide text-space transition hover:brightness-110 active:scale-[0.98] lg:mt-7 lg:py-3.5 lg:text-base"
         >
-          <Kicker>04 // What&apos;s next</Kicker>
-          <h2 className="mt-2 font-display text-[34px] font-bold leading-[1.08] text-star">
-            Let&apos;s make something{" "}
-            <span className="text-cyan">together</span>.
-          </h2>
-          <p className="mt-4 text-[15px] leading-relaxed text-white/80">
-            {CONTACT_COPY}
-          </p>
+          {PROFILE.email} →
+        </a>
+        <p className="mt-2.5 text-center font-mono text-[9px] uppercase tracking-[0.18em] text-white/40 lg:mt-3 lg:text-[10px] lg:tracking-[0.22em]">
+          Opens your mail app · based in {PROFILE.location}
+        </p>
 
-          {/* No backend, no forms — straight to the inbox */}
-          <a
-            href={`mailto:${PROFILE.email}`}
-            data-cursor="hover"
-            className="mt-7 block w-full rounded-full bg-gradient-to-r from-cyan to-nebula py-3.5 text-center font-display text-lg font-semibold tracking-wide text-space transition hover:brightness-110 active:scale-[0.98]"
-          >
-            {PROFILE.email} →
-          </a>
-          <p className="mt-3 text-center font-mono text-[10px] uppercase tracking-[0.22em] text-white/40">
-            Opens your mail app — I reply within 24h
-          </p>
+        <div className="hud-line mt-5 lg:mt-6" />
 
-          <div className="hud-line mt-6" />
-
-          <div className="mt-5 flex items-center justify-between">
-            <div className="flex items-center gap-4">
+        <div className="mt-4 flex items-center justify-between lg:mt-5">
+          <div className="flex items-center gap-4">
+            {SOCIAL_LINKS.map(({ key, href }) => (
               <a
-                href={PROFILE.socials.github}
+                key={key}
+                href={href}
                 target="_blank"
                 rel="noreferrer"
-                aria-label="GitHub"
+                aria-label={SOCIAL_LABELS[key]}
                 data-cursor="hover"
-                className="text-white/50 transition-colors hover:text-cyan"
+                className="p-1 text-white/50 transition-colors hover:text-cyan"
               >
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
-                  <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.1.79-.25.79-.55 0-.27-.01-1.17-.02-2.12-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.19 1.76 1.19 1.03 1.75 2.69 1.25 3.35.95.1-.75.4-1.25.72-1.54-2.55-.29-5.23-1.28-5.23-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.25 5.66.41.35.77 1.05.77 2.12 0 1.53-.01 2.76-.01 3.14 0 .3.2.66.8.55A10.52 10.52 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z" />
-                </svg>
+                {SOCIAL_ICONS[key]}
               </a>
-              <a
-                href={PROFILE.socials.linkedin}
-                target="_blank"
-                rel="noreferrer"
-                aria-label="LinkedIn"
-                data-cursor="hover"
-                className="text-white/50 transition-colors hover:text-cyan"
-              >
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
-                  <path d="M20.45 20.45h-3.55v-5.57c0-1.33-.03-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.36V9h3.41v1.56h.05c.47-.9 1.63-1.85 3.36-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28ZM5.34 7.43a2.06 2.06 0 1 1 0-4.12 2.06 2.06 0 0 1 0 4.12ZM7.12 20.45H3.56V9h3.56v11.45ZM22.22 0H1.77C.79 0 0 .77 0 1.72v20.55C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.72C24 .77 23.2 0 22.22 0Z" />
-                </svg>
-              </a>
-              <a
-                href={PROFILE.socials.medium}
-                target="_blank"
-                rel="noreferrer"
-                aria-label="Medium"
-                data-cursor="hover"
-                className="text-white/50 transition-colors hover:text-cyan"
-              >
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
-                  <path d="M13.54 12a6.8 6.8 0 1 1-13.6 0 6.8 6.8 0 0 1 13.6 0Zm7.42 0c0 3.54-1.51 6.42-3.38 6.42-1.87 0-3.39-2.88-3.39-6.42s1.52-6.42 3.39-6.42 3.38 2.88 3.38 6.42ZM24 12c0 3.17-.53 5.75-1.19 5.75-.66 0-1.19-2.58-1.19-5.75s.53-5.75 1.19-5.75S24 8.83 24 12Z" />
-                </svg>
-              </a>
-            </div>
-            <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-white/35">
-              GitHub · LinkedIn · Medium
-            </span>
+            ))}
           </div>
-
-          <p className="mt-5 font-mono text-[10px] tracking-[0.14em] text-white/25">
-            © 2026 ABHISHEK BADAR — BUILT WITH NEXT.JS + R3F
-          </p>
+          <span className="font-mono text-[9px] uppercase tracking-[0.16em] text-white/35 lg:text-[10px] lg:tracking-[0.2em]">
+            {SOCIAL_LINKS.map((s) => SOCIAL_LABELS[s.key]).join(" · ")}
+          </span>
         </div>
-      </div>
+
+        <p className="mt-4 font-mono text-[9px] tracking-[0.12em] text-white/25 lg:mt-5 lg:text-[10px] lg:tracking-[0.14em]">
+          © 2026 {PROFILE.name.toUpperCase()} — BUILT WITH NEXT.JS + R3F
+        </p>
+      </PanelShell>
     </div>
   );
 }

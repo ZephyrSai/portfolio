@@ -1,6 +1,6 @@
 # Cosmic Voyage — 3D Portfolio Design
 
-**Date:** 2026-07-06 · **Owner:** Abhishek Badar
+**Date:** 2026-07-06 · **Owner:** Sai Prashaanth · original concept & build: see README Credits
 
 ## Concept
 

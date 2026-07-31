@@ -11,6 +11,8 @@ import {
 import type { BloomEffect, ChromaticAberrationEffect } from "postprocessing";
 import { Suspense, useEffect, useRef } from "react";
 import * as THREE from "three";
+import { asset } from "@/lib/config";
+import { useCoarsePointer } from "@/lib/media";
 import { scrollState } from "@/lib/scroll";
 import { useUIStore } from "@/lib/store";
 import CameraRig from "./CameraRig";
@@ -18,6 +20,7 @@ import Rocket from "./Rocket";
 import Planets from "./Planets";
 import SpaceEnvironment from "./SpaceEnvironment";
 import SkillCards from "./SkillCards";
+import PatentBelt from "./PatentBelt";
 import ProjectOrbit from "./ProjectOrbit";
 import SetDressing from "./SetDressing";
 import SunImpact from "./SunImpact";
@@ -151,11 +154,15 @@ function ImpactPostSurge({
 export default function Experience() {
   const bloomRef = useRef<BloomEffect | null>(null);
   const chromaRef = useRef<ChromaticAberrationEffect | null>(null);
+  const coarse = useCoarsePointer();
 
   return (
     <div className="fixed inset-0 z-0" aria-hidden>
       <Canvas
-        dpr={[1, 1.75]}
+        // Phones and tablets report device pixel ratios of 3+; rendering this
+        // scene at 1.75× there burns frame budget for detail nobody can see at
+        // arm's length. Cap harder on touch so the flight stays smooth.
+        dpr={coarse ? [1, 1.3] : [1, 1.75]}
         gl={{
           // The EffectComposer renders via its own targets — canvas MSAA
           // would only burn memory without touching the composed output
@@ -189,7 +196,7 @@ export default function Experience() {
           {/* HDRI reflections stay in the hero load — set before materials
               compile, so no later shader recompile when models stream in. */}
           <Environment
-            files="/hdri/dikhololo_night_1k.hdr"
+            files={asset("/hdri/dikhololo_night_1k.hdr")}
             environmentIntensity={0.5}
           />
 
@@ -198,6 +205,7 @@ export default function Experience() {
           <Rocket />
           <Planets />
           <SkillCards />
+          <PatentBelt />
           <ProjectOrbit />
           <SunImpact />
 

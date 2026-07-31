@@ -4,7 +4,8 @@ import { Float, useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
 import * as THREE from "three";
-import { STATION, sectionProgress } from "@/lib/journey";
+import { asset } from "@/lib/config";
+import { STATION, section, sectionProgress } from "@/lib/journey";
 import { scrollState } from "@/lib/scroll";
 import { makeGlowTexture, makeTextTexture } from "@/lib/textures";
 
@@ -15,10 +16,10 @@ import { makeGlowTexture, makeTextTexture } from "@/lib/textures";
  * corridor. They read as silhouettes, keeping the art style coherent.
  */
 
-useGLTF.preload("/models/astronaut.glb");
-useGLTF.preload("/models/spaceship.glb");
+useGLTF.preload(asset("/models/astronaut.glb"));
+useGLTF.preload(asset("/models/spaceship.glb"));
 // NASA IGOAL ISS — meshopt-compressed; drei decodes it built-in
-useGLTF.preload("/models/iss.glb");
+useGLTF.preload(asset("/models/iss.glb"));
 
 /* Spaceship flyby path (world space) — stays far from the camera corridor */
 const SHIP_FROM = new THREE.Vector3(70, 18, -190);
@@ -35,6 +36,16 @@ const SHIP_QUAT = (() => {
 
 const _pos = new THREE.Vector3();
 
+/**
+ * Visibility windows, derived from the section table rather than hard-coded.
+ * These used to be literal progress comparisons (`p > 0.3 && p < 0.54`) left
+ * over from an earlier pacing pass — after the journey was re-timed they no
+ * longer lined up with their own sections, which is why the station snapped
+ * into existence instead of fading up.
+ */
+const ABOUT_WINDOW = section("about").range;
+const EXPERIENCE_WINDOW = section("experience").range;
+
 function prepScene(scene: THREE.Group) {
   scene.traverse((o) => {
     if ((o as THREE.Mesh).isMesh) {
@@ -50,7 +61,7 @@ function prepScene(scene: THREE.Group) {
 function Astronaut() {
   const groupRef = useRef<THREE.Group>(null);
   const inner = useRef<THREE.Group>(null);
-  const { scene } = useGLTF("/models/astronaut.glb");
+  const { scene } = useGLTF(asset("/models/astronaut.glb"));
   const prepped = useMemo(() => prepScene(scene), [scene]);
 
   const glowMat = useMemo(
@@ -69,7 +80,7 @@ function Astronaut() {
     const g = groupRef.current;
     if (!g) return;
     const p = scrollState.progress;
-    g.visible = p > 0.17 && p < 0.38;
+    g.visible = p > ABOUT_WINDOW[0] && p < ABOUT_WINDOW[1];
     if (!g.visible) return;
     if (inner.current) {
       inner.current.rotation.z += dt * 0.1;
@@ -91,7 +102,7 @@ function Astronaut() {
 
 function ShipFlyby() {
   const groupRef = useRef<THREE.Group>(null);
-  const { scene } = useGLTF("/models/spaceship.glb");
+  const { scene } = useGLTF(asset("/models/spaceship.glb"));
   const prepped = useMemo(() => prepScene(scene), [scene]);
 
   const { glowMat, trailMat } = useMemo(() => {
@@ -146,7 +157,7 @@ function ShipFlyby() {
 function WorkStation() {
   const groupRef = useRef<THREE.Group>(null);
   const spinRef = useRef<THREE.Group>(null);
-  const { scene: issScene } = useGLTF("/models/iss.glb");
+  const { scene: issScene } = useGLTF(asset("/models/iss.glb"));
 
   // Compute the recenter offset without mutating or reparenting the GLTF
   // scene (both break under Strict Mode's double-invoked memos). The
@@ -182,17 +193,45 @@ function WorkStation() {
 
   const labelRef = useRef<THREE.Mesh>(null);
 
+  /**
+   * Every material on the model, collected once so the station can actually
+   * fade. Previously only the *label* faded and the model itself was toggled
+   * by a boolean — so the ISS blinked into existence fully lit, mid-approach.
+   */
+  const materials = useMemo(() => {
+    const out: THREE.Material[] = [];
+    issScene.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      if (!mesh.isMesh || !mesh.material) return;
+      for (const m of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
+        m.transparent = true;
+        m.depthWrite = true;
+        out.push(m);
+      }
+    });
+    return out;
+  }, [issScene]);
+
   useFrame((state, dt) => {
     const g = groupRef.current;
     if (!g) return;
     const p = scrollState.progress;
-    g.visible = p > 0.3 && p < 0.54;
+    // Wide visibility window, narrow fade inside it — the fade does the work,
+    // so the boolean never has to cut a lit model on or off.
+    g.visible = p > EXPERIENCE_WINDOW[0] - 0.02 && p < EXPERIENCE_WINDOW[1] + 0.02;
     if (!g.visible) return;
     if (spinRef.current) spinRef.current.rotation.y += dt * 0.025;
+
     const sp = sectionProgress(p, "experience");
     const alpha =
-      THREE.MathUtils.smoothstep(sp, 0.05, 0.3) *
-      (1 - THREE.MathUtils.smoothstep(sp, 0.85, 1));
+      THREE.MathUtils.smoothstep(sp, 0.0, 0.22) *
+      (1 - THREE.MathUtils.smoothstep(sp, 0.88, 1));
+
+    for (const m of materials) m.opacity = alpha;
+    // Drift in from slightly further out so it grows into frame rather than
+    // simply appearing at full size.
+    g.scale.setScalar(0.82 + 0.18 * alpha);
+
     label.mat.opacity = alpha * 0.9;
     if (labelRef.current) labelRef.current.quaternion.copy(state.camera.quaternion);
   });

@@ -5,6 +5,7 @@ import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { SKILLS, type Skill } from "@/lib/data";
+import { GATES } from "@/lib/journey";
 import { scrollState } from "@/lib/scroll";
 import { makeGlowTexture, makeSkillCardTexture } from "@/lib/textures";
 
@@ -15,21 +16,34 @@ import { makeGlowTexture, makeSkillCardTexture } from "@/lib/textures";
  */
 
 /* ------------------------------------------------------------------ */
-/* Layout — absolute positions straddling the camera's diagonal path   */
-/* through the corridor (spine runs (3,-1,-96) -> (8.5,-2,-127); cards */
-/* alternate ~6 units either side of it so each one sweeps past the    */
-/* edge of frame like the reference video).                            */
+/* Layout                                                              */
 /* ------------------------------------------------------------------ */
 
+/**
+ * Each card is placed so it is **centred in frame at its own moment** in the
+ * skills hold, roughly 13 units ahead of the camera, alternating left and
+ * right of the flight axis.
+ *
+ * These are not hand-picked world coordinates — they were solved backwards
+ * from target screen positions against the real camera path, using the
+ * **portrait phone** aspect. That matters: the vertical FOV is fixed, so a
+ * narrow viewport crops horizontally, and the previous hand-placed layout put
+ * four of six cards entirely off-screen on a phone while card 01 was already
+ * *behind* the camera before the section became readable.
+ *
+ * Because they are solved for the narrowest aspect, they sit comfortably
+ * inside the frame on every wider one. Re-solve with `scripts/solve.mts` if the
+ * skills leg in `journey.ts` is re-paced.
+ */
 type Slot = { x: number; y: number; z: number; side: 1 | -1 };
 
 const LAYOUT: Slot[] = [
-  { x: -1.6, y: 0.9, z: -109, side: -1 },
-  { x: 11.3, y: -3.7, z: -117, side: 1 },
-  { x: 0.5, y: -2.4, z: -125, side: -1 },
-  { x: 13.8, y: 1.3, z: -133, side: 1 },
-  { x: 3.6, y: -4.8, z: -141, side: -1 },
-  { x: 17.4, y: -0.6, z: -149, side: 1 },
+  { x: 6.6, y: -0.6, z: -120.4, side: -1 },
+  { x: 8.9, y: -2.7, z: -127.2, side: 1 },
+  { x: 7.4, y: -1.8, z: -134.0, side: -1 },
+  { x: 9.0, y: -0.9, z: -139.1, side: 1 },
+  { x: 7.0, y: -3.0, z: -143.9, side: -1 },
+  { x: 8.3, y: -1.1, z: -147.7, side: 1 },
 ];
 
 /* Scratch — zero per-frame allocations */
@@ -109,14 +123,29 @@ function Card({ skill, position, side, plane, glowTex }: CardProps) {
     if (!g) return;
     const dt = Math.min(delta, 0.05);
 
-    // Distance-based reveal gated to the skills section, so cards never
-    // bleed into the experience panel's window
+    // Distance-based reveal, gated to the skills section at both ends.
+    // The window is tight on purpose: a card rises into view ~26 units out,
+    // holds through its moment, and is gone shortly after it passes the
+    // camera plane — otherwise all six stack up in frame at once.
     const dz = position[2] - state.camera.position.z;
     const p = scrollState.progress;
     const alpha =
-      THREE.MathUtils.smoothstep(dz, -46, -20) *
-      (1 - THREE.MathUtils.smoothstep(dz, 4, 12)) *
-      THREE.MathUtils.smoothstep(p, 0.48, 0.52);
+      THREE.MathUtils.smoothstep(dz, -26, -17) *
+      // Struck while still ~4 units ahead. A card held to the camera plane
+      // swings hard off the side of frame first — on a narrow phone viewport
+      // it is fully off-screen while still at full opacity.
+      (1 - THREE.MathUtils.smoothstep(dz, -13, -7)) *
+      THREE.MathUtils.smoothstep(
+        p,
+        GATES.skillCorridor[0],
+        GATES.skillCorridor[1]
+      ) *
+      (1 -
+        THREE.MathUtils.smoothstep(
+          p,
+          GATES.skillCorridorOut[0],
+          GATES.skillCorridorOut[1]
+        ));
 
     const visible = alpha > 0.004;
     g.visible = visible;

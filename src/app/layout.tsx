@@ -4,8 +4,11 @@ import {
   PROFILE,
   SKILLS,
   PROJECTS,
+  PATENTS,
+  SOCIAL_LINKS,
   SITE_URL,
 } from "@/lib/data";
+import { asset } from "@/lib/config";
 import SeoContent from "@/components/dom/SeoContent";
 import "./globals.css";
 
@@ -27,40 +30,43 @@ const jetbrains = JetBrains_Mono({
 });
 
 const TITLE =
-  "Abhishek Badar — Software Development Engineer | React, TypeScript, Flutter & AI";
+  "Sai Prashaanth — Solutions Architect | AI, Smart City, IoT & Digital Twins";
 const DESCRIPTION =
-  "Abhishek Badar is a Software Development Engineer at Xeo Information Systems (Pune, India) building end-to-end web, mobile, and backend systems with React, Next.js, TypeScript, Laravel, and Flutter — plus AI in production (RAG, Pinecone, OCR). IIT Ropar AI Minor graduate.";
+  "Sai Prashaanth is a Solutions Architect at TrafficTech Gulf (Doha, Qatar) with 12 years in AI, Smart City and Industrial IoT — unified command & control centres, digital twins, LPWAN sensor fleets, edge AI vision and ESG platforms across India, the Gulf and Mauritius. Inventor on 4 patents. BITS Pilani M.Tech (IoT).";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
     default: TITLE,
-    template: "%s · Abhishek Badar",
+    template: `%s · ${PROFILE.name}`,
   },
   description: DESCRIPTION,
-  applicationName: "Abhishek Badar Portfolio",
+  applicationName: `${PROFILE.name} Portfolio`,
   authors: [{ name: PROFILE.name, url: SITE_URL }],
   creator: PROFILE.name,
   publisher: PROFILE.name,
   category: "technology",
   keywords: [
-    "Abhishek Badar",
-    "Abhishek Badar portfolio",
-    "Software Development Engineer",
-    "Full Stack Developer",
-    "React Developer",
-    "Next.js Developer",
-    "TypeScript",
-    "Laravel Developer",
-    "Flutter Developer",
-    "AI Engineer",
-    "RAG",
-    "Pinecone",
-    "Xeo Information Systems",
-    "IIT Ropar",
-    "RCOEM",
-    "Pune developer",
-    "software engineer India",
+    "Sai Prashaanth",
+    "Sai Prashaanth portfolio",
+    "Solutions Architect",
+    "IoT Architect",
+    "Smart City",
+    "Industrial IoT",
+    "Digital Twin",
+    "Edge AI",
+    "Computer Vision",
+    "LoRaWAN",
+    "NB-IoT",
+    "ThingsBoard",
+    "SCADA",
+    "ESG Reporting",
+    "Industry 4.0",
+    "TrafficTech Gulf",
+    "DigitalPetro",
+    "BITS Pilani",
+    "IoT architect Qatar",
+    "smart city architect Doha",
   ],
   alternates: {
     canonical: "/",
@@ -68,19 +74,18 @@ export const metadata: Metadata = {
   openGraph: {
     type: "profile",
     firstName: PROFILE.firstName,
-    lastName: "Badar",
-    username: "abhishekbadar",
+    lastName: PROFILE.lastName,
+    username: "ZephyrSai",
     title: TITLE,
     description: DESCRIPTION,
     url: SITE_URL,
-    siteName: "Abhishek Badar Portfolio",
+    siteName: `${PROFILE.name} Portfolio`,
     locale: "en_US",
   },
   twitter: {
     card: "summary_large_image",
     title: TITLE,
     description: DESCRIPTION,
-    creator: "@abhishekbadar",
   },
   robots: {
     index: true,
@@ -94,9 +99,9 @@ export const metadata: Metadata = {
     },
   },
   icons: {
-    icon: { url: "/favicon.svg", type: "image/svg+xml" },
-    shortcut: "/favicon.svg",
-    apple: "/favicon.svg",
+    icon: { url: asset("/favicon.svg"), type: "image/svg+xml" },
+    shortcut: asset("/favicon.svg"),
+    apple: asset("/favicon.svg"),
   },
   formatDetection: {
     email: false,
@@ -114,9 +119,9 @@ export const viewport: Viewport = {
 
 /**
  * Rich, linked structured data (schema.org @graph). Answer engines and AI
- * crawlers use this to understand who Abhishek is, what he does, and what
- * he has built — the backbone of AEO / AI-SEO. Built from the same content
- * data that drives the site so it never drifts out of sync.
+ * crawlers use this to understand who Sai is, what he does, and what he has
+ * built — the backbone of AEO / AI-SEO. Built from the same content data that
+ * drives the site so it never drifts out of sync.
  */
 const jsonLd = {
   "@context": "https://schema.org",
@@ -126,29 +131,28 @@ const jsonLd = {
       "@id": `${SITE_URL}/#person`,
       name: PROFILE.name,
       givenName: PROFILE.firstName,
-      familyName: "Badar",
+      familyName: PROFILE.lastName,
       jobTitle: PROFILE.role,
       description: PROFILE.bio,
       url: `${SITE_URL}/`,
       email: `mailto:${PROFILE.email}`,
       address: {
         "@type": "PostalAddress",
-        addressLocality: "Pune",
-        addressRegion: "Maharashtra",
-        addressCountry: "IN",
+        addressLocality: "Doha",
+        addressCountry: "QA",
       },
       worksFor: {
         "@type": "Organization",
-        name: "Xeo Information Systems",
+        name: "TrafficTech Gulf",
       },
       alumniOf: [
         {
           "@type": "CollegeOrUniversity",
-          name: "Ramdeobaba College of Engineering and Management (RCOEM)",
+          name: "Birla Institute of Technology and Science, Pilani (BITS Pilani)",
         },
         {
           "@type": "CollegeOrUniversity",
-          name: "Indian Institute of Technology Ropar (IIT Ropar)",
+          name: "Nagarjuna Institute of Technology and Management Sciences (NITMS), Bengaluru",
         },
       ],
       hasOccupation: {
@@ -156,40 +160,47 @@ const jsonLd = {
         name: PROFILE.role,
         occupationLocation: {
           "@type": "City",
-          name: "Pune, India",
+          name: "Doha, Qatar",
         },
         skills: SKILLS.map((s) => s.items).join(" · "),
       },
       knowsAbout: [
-        "React",
-        "Next.js",
-        "TypeScript",
-        "JavaScript",
-        "Laravel",
-        "PHP",
-        "Flutter",
-        "Dart",
-        "Python",
-        "REST APIs",
-        "MySQL",
-        "Firebase",
-        "Retrieval-Augmented Generation (RAG)",
-        "Pinecone vector database",
-        "OCR",
-        "Workflow automation",
-        "Artificial Intelligence",
+        "Internet of Things (IoT)",
+        "Industrial IoT",
+        "Smart City architecture",
+        "Digital Twins",
+        "LoRaWAN",
+        "NB-IoT",
+        "Mesh networking",
+        "MQTT",
+        "BACnet",
+        "Modbus",
+        "SCADA",
+        "OPC",
+        "Embedded C",
+        "Firmware over-the-air (OTA) updates",
+        "Edge AI",
+        "YOLO object detection",
+        "OpenCV",
+        "NVIDIA CUDA",
+        "Federated learning",
+        "Large Language Models",
+        "Agentic workflows",
+        "ThingsBoard",
+        "Azure IoT",
+        "Cumulocity IoT",
+        "ESG reporting",
+        "Carbon footprint analysis",
+        "Smart water management",
+        "Industry 4.0",
       ],
-      sameAs: [
-        PROFILE.socials.github,
-        PROFILE.socials.linkedin,
-        PROFILE.socials.medium,
-      ],
+      sameAs: SOCIAL_LINKS.map((s) => s.href),
     },
     {
       "@type": "WebSite",
       "@id": `${SITE_URL}/#website`,
       url: `${SITE_URL}/`,
-      name: "Abhishek Badar Portfolio",
+      name: `${PROFILE.name} Portfolio`,
       description: DESCRIPTION,
       inLanguage: "en",
       publisher: { "@id": `${SITE_URL}/#person` },
@@ -205,8 +216,29 @@ const jsonLd = {
     },
     {
       "@type": "ItemList",
+      "@id": `${SITE_URL}/#patents`,
+      name: `Patents by ${PROFILE.name}`,
+      numberOfItems: PATENTS.length,
+      itemListElement: PATENTS.map((p, i) => ({
+        "@type": "ListItem",
+        position: i + 1,
+        item: {
+          // schema.org has no Patent type; CreativeWork is the correct
+          // supertype and is what Google's own examples use for filings.
+          "@type": "CreativeWork",
+          name: p.title,
+          description: p.description,
+          creativeWorkStatus: p.status,
+          creator: { "@id": `${SITE_URL}/#person` },
+          sourceOrganization: { "@type": "Organization", name: p.assignee },
+          ...(p.number ? { identifier: p.number } : {}),
+        },
+      })),
+    },
+    {
+      "@type": "ItemList",
       "@id": `${SITE_URL}/#projects`,
-      name: "Projects by Abhishek Badar",
+      name: `Projects by ${PROFILE.name}`,
       numberOfItems: PROJECTS.length,
       itemListElement: PROJECTS.map((p, i) => ({
         "@type": "ListItem",
