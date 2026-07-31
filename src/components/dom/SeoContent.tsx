@@ -133,9 +133,6 @@ export default function SeoContent() {
               </a>
             </li>
           ))}
-          <li>
-            <a href={PROFILE.resumeHref}>Résumé (PDF)</a>
-          </li>
         </ul>
       </section>
     </section>

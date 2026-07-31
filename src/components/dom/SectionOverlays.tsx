@@ -109,8 +109,11 @@ function PanelShell({
   children: ReactNode;
 }) {
   return (
+    // The desktop box starts *below* the navbar (top-20) rather than at the
+    // viewport top. Centring inside the full height pushed the top of a tall
+    // panel underneath the nav, clipping the heading clean off.
     <div
-      className={`absolute inset-x-0 bottom-0 flex justify-center lg:inset-y-0 lg:bottom-auto lg:items-center ${
+      className={`absolute inset-x-0 bottom-0 top-[96px] flex items-end justify-center lg:bottom-0 lg:top-20 lg:items-center lg:py-6 ${
         side === "left"
           ? "lg:left-0 lg:right-auto lg:justify-start"
           : "lg:left-auto lg:right-0 lg:justify-end"
@@ -119,7 +122,9 @@ function PanelShell({
       <div
         ref={panelRef}
         style={{ ...HIDDEN, ...style }}
-        className={`hud-corners pointer-events-auto w-full max-w-[620px] rounded-t-2xl border px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-5 sm:px-6 lg:max-w-[calc(100vw-4rem)] lg:rounded-2xl lg:p-8 lg:pb-8 ${border} ${widthClass} ${
+        // flex column + max-h so the panel can never exceed its box; the
+        // scrollable region inside absorbs whatever space is left over.
+        className={`hud-corners pointer-events-auto flex max-h-full w-full max-w-[620px] flex-col rounded-t-2xl border px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-5 sm:px-6 lg:max-w-[calc(100vw-4rem)] lg:rounded-2xl lg:p-8 lg:pb-8 ${border} ${widthClass} ${
           side === "left" ? "lg:ml-8 xl:ml-16" : "lg:mr-8 xl:mr-24"
         }`}
       >
@@ -175,7 +180,9 @@ function ScrollList({
   }, [check, listKey]);
 
   return (
-    <div className="relative">
+    // `min-h-0 flex-1` lets this region shrink inside the panel's flex column
+    // instead of forcing the panel taller than its box.
+    <div className="relative flex min-h-0 flex-1 flex-col">
       <div
         ref={ref}
         onScroll={check}
@@ -186,7 +193,7 @@ function ScrollList({
           scrollbarColor: `${accent} transparent`,
           WebkitOverflowScrolling: "touch",
         }}
-        className={`overflow-y-auto overscroll-contain pr-2 ${className}`}
+        className={`min-h-0 flex-1 overflow-y-auto overscroll-contain pr-2 ${className}`}
       >
         {children}
       </div>

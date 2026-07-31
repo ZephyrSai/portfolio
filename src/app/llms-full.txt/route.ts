@@ -39,7 +39,7 @@ function buildDocument(): string {
   for (const { key, href } of SOCIAL_LINKS) {
     out.push(`- ${key[0].toUpperCase()}${key.slice(1)}: ${href}`);
   }
-  out.push(`- Résumé: ${SITE_URL}${PROFILE.resume}`, "");
+  out.push("");
 
   out.push("## About", "");
   out.push(PROFILE.about.lead, "");

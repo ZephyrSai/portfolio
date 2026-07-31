@@ -499,6 +499,67 @@ export function sampleCamera(
   return fov;
 }
 
+/* ------------------------------------------------------------------ */
+/* Screen-space placement                                              */
+/* ------------------------------------------------------------------ */
+
+const _pFwd = new THREE.Vector3();
+const _pRight = new THREE.Vector3();
+const _pUp = new THREE.Vector3();
+const _pPos = new THREE.Vector3();
+const _pTgt = new THREE.Vector3();
+const _WORLD_UP = new THREE.Vector3(0, 1, 0);
+
+/**
+ * Inverse projection: the world point that appears at normalised screen
+ * position `(ndcX, ndcY)` — where (0,0) is centre and ±1 the edges — at
+ * `dist` units in front of the camera, at raw progress `raw`.
+ *
+ * Placement has to be aspect-aware. `fov` is *vertical*, so a portrait phone
+ * keeps the same vertical framing and crops hard horizontally: at a 16-unit
+ * viewing distance the usable half-width is roughly 3 world units on a phone
+ * against 11 on a desktop. Objects laid out by hand for one shape end up in
+ * the frame corners — or entirely off-screen — on the other.
+ *
+ * Used at runtime by the patent belt and offline by `scripts/` to verify
+ * framing, so the check and the scene share one implementation.
+ */
+export function placeInView(
+  raw: number,
+  ndcX: number,
+  ndcY: number,
+  dist: number,
+  aspect: number,
+  out = new THREE.Vector3()
+): THREE.Vector3 {
+  const fov = sampleCamera(raw, _pPos, _pTgt);
+  _pFwd.copy(_pTgt).sub(_pPos).normalize();
+  _pRight.crossVectors(_pFwd, _WORLD_UP).normalize();
+  _pUp.crossVectors(_pRight, _pFwd).normalize();
+
+  const halfV = dist * Math.tan(THREE.MathUtils.degToRad(fov) / 2);
+  const halfH = halfV * aspect;
+
+  return out
+    .copy(_pPos)
+    .addScaledVector(_pFwd, dist)
+    .addScaledVector(_pRight, ndcX * halfH)
+    .addScaledVector(_pUp, ndcY * halfV);
+}
+
+/** Half-extents in NDC of an object `w`×`h` world units at `dist`. */
+export function ndcExtent(
+  raw: number,
+  w: number,
+  h: number,
+  dist: number,
+  aspect: number
+): { hw: number; hh: number } {
+  const fov = sampleCamera(raw, _pPos, _pTgt);
+  const halfV = dist * Math.tan(THREE.MathUtils.degToRad(fov) / 2);
+  return { hw: w / 2 / (halfV * aspect), hh: h / 2 / halfV };
+}
+
 const UP = new THREE.Vector3(0, 1, 0);
 const _ahead = new THREE.Vector3();
 const _dir = new THREE.Vector3();

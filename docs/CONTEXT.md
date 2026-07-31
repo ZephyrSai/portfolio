@@ -82,11 +82,13 @@ change what the site says). Sai Prashaanth — Solutions Architect, AI · Smart 
 - **Contact:** `saiprashaanth@outlook.com` · GitHub `ZephyrSai`. LinkedIn and
   Academia are `null` in `PROFILE.socials` until URLs are supplied — anything null
   is simply not rendered.
-- **Résumé:** served from `/public/Resume_SaiPrashaanth.pdf`.
+- **No résumé PDF is published.** It carried a phone number, and the page
+  already states everything it did. Email is the only contact route — the
+  navbar pill is a `mailto:`, not a download.
 
 Content collections in `data.ts`:
 - `PROFILE` — name, role, status chip, taglines, bio, `about` (lead/p2/p3 +
-  credentials), email, socials, resume path, site URL. Socials are
+  credentials), email, socials, site URL. Socials are
   `Record<SocialKey, string | null>`; nulls are dropped.
 - `SOCIAL_LINKS` — the non-null socials, derived. `SocialRail`, the contact panel
   and the schema.org `sameAs` block all render from this, so adding a URL in
@@ -97,7 +99,8 @@ Content collections in `data.ts`:
   Edge AI & Vision, GenAI & Agents, Twins & SCADA, Sustainability. Drives the 3D
   skill cards.
 - `PATENTS: Patent[]` — **four** filings, each with a `mark` (roman numeral shown
-  on the monolith), role, assignee, status and description. `number`,
+  on the monolith), a `short` two-or-three-word label for the 3D plaque, role,
+  assignee, status and description. `number`,
   `jurisdiction` and `filed` are **`null` by design** so nothing unverified is
   published — fill them in and they appear automatically in the panel, the
   `SeoContent` mirror, `llms-full.txt` and the JSON-LD.
@@ -476,7 +479,6 @@ Stored under `/public`, loaded at runtime by the scene:
   Ultimate Space Kit, CC0); `iss.glb` (**NASA 3D Resources**, public domain —
   meshopt-compressed, optimized from ~96 MB down to ~13 MB via gltf-transform; drei
   decodes meshopt built-in, no separate draco decoder).
-- **Résumé** — `/public/Resume_SaiPrashaanth.pdf`.
 
 Credits are listed in `README.md`. (Sketchfab needs a login; NASA's public-domain GLB
 repo was used for the ISS instead.)
@@ -582,7 +584,7 @@ src/
       CustomCursor.tsx  dot + ring cursor (fine pointers only)
       Loader.tsx        launch-sequence loader (real progress, 9s force-release)
 public/
-  textures/  hdri/  models/  Resume_SaiPrashaanth.pdf
+  textures/  hdri/  models/
 docs/
   DESIGN.md   older one-page design brief (partly stale — see §7)
   CONTEXT.md  this file

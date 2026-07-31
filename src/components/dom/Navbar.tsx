@@ -85,15 +85,15 @@ export default function Navbar() {
           })}
         </nav>
 
-        {/* Résumé */}
+        {/* Email — the only published contact route. There is deliberately no
+            résumé download: the PDF carried a phone number, and everything it
+            said is already on the page. */}
         <a
-          href={PROFILE.resumeHref}
-          target="_blank"
-          rel="noopener noreferrer"
+          href={`mailto:${PROFILE.email}`}
           data-cursor
           className="pointer-events-auto rounded-full border border-cyan/60 px-4 py-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-cyan-bright transition-all duration-300 hover:bg-cyan/15 hover:shadow-[0_0_24px_rgba(76,201,240,0.4)] lg:px-6 lg:py-2 lg:text-xs lg:tracking-hud"
         >
-          Résumé ↗
+          Get in touch ↗
         </a>
 
         {/* Bottom hairline — appears once scrolled */}

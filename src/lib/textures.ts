@@ -290,9 +290,13 @@ export function makeSkillCardTexture(skill: Skill): THREE.CanvasTexture {
  * object, not another card lane.
  */
 export function makePatentPlaqueTexture(patent: Patent): THREE.CanvasTexture {
-  // 360x600 logical space at 2x physical resolution
-  const W = 360;
-  const H = 600;
+  // 300x480 logical space at 2x physical resolution.
+  //
+  // A monolith occupies roughly a fifth of the screen height, so anything set
+  // at body-copy proportions is illegible — this is deliberately reduced to a
+  // huge numeral and two or three words. The panel carries the real text.
+  const W = 300;
+  const H = 480;
   const { canvas, ctx } = makeCanvas(W * 2, H * 2);
   ctx.scale(2, 2);
 
@@ -316,59 +320,80 @@ export function makePatentPlaqueTexture(patent: Patent): THREE.CanvasTexture {
   ctx.stroke();
 
   // Header
-  ctx.textAlign = "left";
+  ctx.textAlign = "center";
   ctx.fillStyle = "rgba(212,168,87,0.95)";
-  ctx.font = `600 17px ${MONO_FONT}`;
-  ctx.fillText("PATENT", 38, 62);
-
-  // Mark — the big roman numeral, right-aligned
-  ctx.textAlign = "right";
-  ctx.fillStyle = "#f0c674";
-  ctx.shadowColor = "rgba(240,198,116,0.5)";
-  ctx.shadowBlur = 12;
-  ctx.font = `700 46px ${DISPLAY_FONT}`;
-  ctx.fillText(patent.mark, W - 38, 68);
-  ctx.shadowBlur = 0;
+  ctx.font = `600 22px ${MONO_FONT}`;
+  ctx.fillText("PATENT", W / 2, 62);
 
   // Divider
   ctx.strokeStyle = "rgba(212,168,87,0.45)";
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.moveTo(38, 92);
-  ctx.lineTo(W - 38, 92);
+  ctx.moveTo(40, 84);
+  ctx.lineTo(W - 40, 84);
   ctx.stroke();
 
-  // Title — the body of the plaque
-  ctx.textAlign = "left";
+  // The numeral is the plaque. It stays legible at any size a monolith
+  // realistically occupies on screen, which the title never could.
+  ctx.fillStyle = "#f0c674";
+  ctx.shadowColor = "rgba(240,198,116,0.55)";
+  ctx.shadowBlur = 22;
+  ctx.font = `700 150px ${DISPLAY_FONT}`;
+  ctx.textBaseline = "middle";
+  ctx.fillText(patent.mark, W / 2, 200);
+  ctx.shadowBlur = 0;
+  ctx.textBaseline = "alphabetic";
+
+  // Two or three words, big
   ctx.fillStyle = "#fdf6e8";
-  ctx.shadowColor = "rgba(240,198,116,0.28)";
-  ctx.shadowBlur = 7;
-  ctx.font = `700 33px ${DISPLAY_FONT}`;
-  wrapText(ctx, patent.title, 38, 150, W - 76, 40);
+  ctx.shadowColor = "rgba(240,198,116,0.3)";
+  ctx.shadowBlur = 8;
+  ctx.font = `700 44px ${DISPLAY_FONT}`;
+  wrapTextCentered(ctx, patent.short, W / 2, 322, W - 56, 50);
   ctx.shadowBlur = 0;
 
-  // Footer block — role, assignee, status
-  ctx.fillStyle = "rgba(212,168,87,0.85)";
-  ctx.font = `600 17px ${MONO_FONT}`;
-  ctx.fillText(patent.role.toUpperCase(), 38, H - 108);
-  ctx.fillStyle = "rgba(255,255,255,0.62)";
-  ctx.font = `400 17px ${MONO_FONT}`;
-  ctx.fillText(patent.assignee.toUpperCase(), 38, H - 82);
-
-  // Status pill
+  // Status pill, centred at the foot
+  const pillW = 116;
   ctx.beginPath();
-  ctx.roundRect(38, H - 64, 96, 28, 14);
+  ctx.roundRect((W - pillW) / 2, H - 78, pillW, 36, 18);
   ctx.fillStyle = "rgba(212,168,87,0.16)";
   ctx.fill();
   ctx.strokeStyle = "rgba(212,168,87,0.6)";
   ctx.lineWidth = 1.5;
   ctx.stroke();
   ctx.fillStyle = "#f0c674";
-  ctx.font = `600 15px ${MONO_FONT}`;
-  ctx.textAlign = "center";
-  ctx.fillText(patent.status.toUpperCase(), 86, H - 45);
+  ctx.font = `600 19px ${MONO_FONT}`;
+  ctx.textBaseline = "middle";
+  ctx.fillText(patent.status.toUpperCase(), W / 2, H - 59);
+  ctx.textBaseline = "alphabetic";
+  ctx.textAlign = "left";
 
   return toTexture(canvas);
+}
+
+/** Centre-aligned word wrap. `ctx.textAlign` must already be "center". */
+function wrapTextCentered(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  cx: number,
+  y: number,
+  maxW: number,
+  lineH: number
+) {
+  const words = text.split(" ");
+  const lines: string[] = [];
+  let line = "";
+  for (const w of words) {
+    const test = line ? `${line} ${w}` : w;
+    if (ctx.measureText(test).width > maxW && line) {
+      lines.push(line);
+      line = w;
+    } else {
+      line = test;
+    }
+  }
+  lines.push(line);
+  lines.forEach((l, i) => ctx.fillText(l, cx, y + i * lineH));
 }
 
 function wrapText(

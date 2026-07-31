@@ -1,4 +1,4 @@
-import { asset, SITE_URL } from "./config";
+import { SITE_URL } from "./config";
 
 /**
  * Canonical origin, derived from the deployment config so it can never drift
@@ -38,10 +38,8 @@ export const PROFILE = {
   },
   email: "saiprashaanth@outlook.com",
   location: "Doha, Qatar",
-  /** Bare `/public` path — compose absolute URLs as `${SITE_URL}${resume}`. */
-  resume: "/Resume_SaiPrashaanth.pdf",
-  /** Ready-to-use href, base-path aware. Use this for links in the page. */
-  resumeHref: asset("/Resume_SaiPrashaanth.pdf"),
+  // No résumé PDF is published: it carried a phone number, and the site
+  // already states everything the résumé did. Email is the only contact route.
   siteUrl: `${SITE_URL}/`,
   socials: {
     github: "https://github.com/ZephyrSai",
@@ -177,6 +175,11 @@ export type Patent = {
   /** Roman-ish HUD index shown on the monolith, "I".."IV" */
   mark: string;
   title: string;
+  /**
+   * Two or three words for the 3D plaque. The full `title` is unreadable at
+   * the size a monolith occupies on a phone — the panel carries the real text.
+   */
+  short: string;
   role: "Inventor" | "Co-inventor";
   assignee: string;
   status: string;
@@ -195,6 +198,7 @@ export const PATENTS: Patent[] = [
     id: "fcc-iot-device",
     mark: "I",
     title: "IoT device for Cloud FCC",
+    short: "IoT Device",
     role: "Co-inventor",
     assignee: "DigitalPetro",
     status: "Filed",
@@ -208,6 +212,7 @@ export const PATENTS: Patent[] = [
     id: "fcc-lora-architecture",
     mark: "II",
     title: "Cloud FCC architecture — forecourt local communication over LoRa",
+    short: "LoRa Forecourt",
     role: "Co-inventor",
     assignee: "DigitalPetro",
     status: "Filed",
@@ -221,6 +226,7 @@ export const PATENTS: Patent[] = [
     id: "fcc-firmware-architecture",
     mark: "III",
     title: "Firmware architecture for the IoT device",
+    short: "Firmware Design",
     role: "Co-inventor",
     assignee: "DigitalPetro",
     status: "Filed",
@@ -234,6 +240,7 @@ export const PATENTS: Patent[] = [
     id: "fcc-ota-mesh",
     mark: "IV",
     title: "Firmware OTA and mesh communication of local devices",
+    short: "Mesh OTA",
     role: "Co-inventor",
     assignee: "DigitalPetro",
     status: "Filed",

@@ -1,9 +1,14 @@
 "use client";
 
 import { useEffect, useMemo, useRef } from "react";
-import { useFrame } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
-import { PATENT_FIELD, sectionProgress } from "@/lib/journey";
+import {
+  PATENT_FIELD,
+  placeInView,
+  section,
+  sectionProgress,
+} from "@/lib/journey";
 import { scrollState } from "@/lib/scroll";
 import { PATENTS, type Patent } from "@/lib/data";
 import { makeGlowTexture, makePatentPlaqueTexture } from "@/lib/textures";
@@ -22,33 +27,51 @@ import { makeGlowTexture, makePatentPlaqueTexture } from "@/lib/textures";
 /* ------------------------------------------------------------------ */
 
 /**
- * Slab placement, in world space, relative to `PATENT_FIELD`.
+ * Where the four monoliths sit, as **target screen positions** rather than
+ * world coordinates: `[ndcX, ndcY, distance]`.
  *
- * This was a ring of radius 8.6 around the flight axis. At the ~17-unit
- * viewing distance the camera holds during this leg, a ring that size throws
- * every slab into the corners of a desktop frame and **completely off-screen
- * on a phone** — the whole landmark was invisible on mobile and easy to miss
- * on desktop.
+ * No single world layout works for both shapes. `fov` is vertical, so a
+ * portrait phone crops horizontally, and the two viewports also lose opposite
+ * halves of the frame to the patents panel — the left side on desktop, the
+ * bottom on mobile. A fixed layout that clears one is buried by the other, and
+ * an earlier ring put all four slabs off-screen on a phone entirely.
  *
- * It is now a corridor of monoliths receding into depth, solved backwards
- * from target screen positions at the portrait phone aspect (see
- * `scripts/solve.mts`), so all four sit in the readable band on the narrowest
- * viewport and comfortably inside the frame on every wider one.
+ * These are resolved to world positions at mount, using the live aspect and
+ * the camera pose at the middle of the patents hold. Positions stay fixed in
+ * the world after that, so the slabs still pass by as you fly through — they
+ * are only *composed* per viewport, not pinned to the camera.
  */
-const SLAB_OFFSETS: [number, number, number][] = [
-  [0.8, 1.6, 6.1], // I   — nearest, lower left
-  [1.9, 3.1, 2.3], // II  — upper right
-  [-1.1, 1.4, -0.7], // III — left, mid depth
-  [0.7, 3.5, -5.1], // IV  — furthest, upper right
+type SlabTarget = [ndcX: number, ndcY: number, dist: number];
+
+/** Landscape: the panel owns the left of the frame, so the belt sits right. */
+const SLABS_LANDSCAPE: SlabTarget[] = [
+  [0.3, -0.34, 15],
+  [0.62, 0.16, 18],
+  [0.3, 0.4, 22],
+  [0.66, -0.22, 26],
 ];
 
-const SLAB_W = 0.9;
-const SLAB_H = 6.2;
-const SLAB_D = 0.4;
-const PLAQUE_W = 3.5;
-const PLAQUE_H = 5.8;
-const GLOW_W = 4.4;
-const GLOW_H = 6.8;
+/** Portrait: the panel is a bottom sheet, so the belt fills the upper band. */
+const SLABS_PORTRAIT: SlabTarget[] = [
+  [-0.38, 0.14, 15],
+  [0.4, 0.18, 18],
+  [-0.32, 0.56, 22],
+  [0.34, 0.6, 26],
+];
+
+/** Aspect at or above which the landscape composition is used. */
+const LANDSCAPE_ASPECT = 1.1;
+
+// Sized so a monolith reads as roughly a fifth of the frame height at the
+// near end. The previous 5.8-unit plaques filled half the screen, overlapped
+// each other and buried the panel behind them.
+const SLAB_W = 0.5;
+const SLAB_H = 3.4;
+const SLAB_D = 0.22;
+const PLAQUE_W = 1.63;
+const PLAQUE_H = 2.6;
+const GLOW_W = 2.3;
+const GLOW_H = 3.4;
 
 /**
  * How much of the ambient motion survives once the visitor stops scrolling.
@@ -87,6 +110,8 @@ function revealAlpha(): number {
 type MonolithProps = {
   patent: Patent;
   index: number;
+  /** World position, resolved from the screen-space target for this viewport. */
+  position: THREE.Vector3;
   slabGeo: THREE.BoxGeometry;
   plaqueGeo: THREE.PlaneGeometry;
   glowGeo: THREE.PlaneGeometry;
@@ -96,6 +121,7 @@ type MonolithProps = {
 function Monolith({
   patent,
   index,
+  position,
   slabGeo,
   plaqueGeo,
   glowGeo,
@@ -103,8 +129,6 @@ function Monolith({
 }: MonolithProps) {
   const billboardRef = useRef<THREE.Group>(null);
   const slabRef = useRef<THREE.Mesh>(null);
-
-  const offset = SLAB_OFFSETS[index % SLAB_OFFSETS.length];
 
   const { plaqueMat, glowMat } = useMemo(() => {
     const plaqueMat = new THREE.MeshBasicMaterial({
@@ -164,9 +188,9 @@ function Monolith({
   });
 
   return (
-    <group position={offset}>
+    <group position={position}>
       <mesh ref={slabRef} geometry={slabGeo} material={slabMat} />
-      <group ref={billboardRef} position={[0, 0, 1.1]}>
+      <group ref={billboardRef} position={[0, 0, 0.6]}>
         <mesh
           geometry={glowGeo}
           material={glowMat}
@@ -186,6 +210,22 @@ function Monolith({
 export default function PatentBelt() {
   const rootRef = useRef<THREE.Group>(null);
   const debrisRef = useRef<THREE.InstancedMesh>(null);
+
+  // Recomposed whenever the viewport shape changes — rotating a phone flips
+  // between the two layouts. Rounded so a one-pixel resize doesn't churn.
+  const aspect = useThree((s) => s.viewport.aspect);
+  const aspectKey = Math.round(aspect * 20) / 20;
+
+  /** Screen-space targets resolved to world positions, local to the field. */
+  const slabPositions = useMemo(() => {
+    const targets =
+      aspectKey >= LANDSCAPE_ASPECT ? SLABS_LANDSCAPE : SLABS_PORTRAIT;
+    const hold = section("patents").hold;
+    const mid = hold[0] + (hold[1] - hold[0]) * 0.45;
+    return targets.map(([nx, ny, d]) =>
+      placeInView(mid, nx, ny, d, aspectKey).sub(PATENT_FIELD.position)
+    );
+  }, [aspectKey]);
 
   const { slabGeo, plaqueGeo, glowGeo, slabMat, debrisGeo, debrisMat } =
     useMemo(
@@ -304,6 +344,7 @@ export default function PatentBelt() {
           key={patent.id}
           patent={patent}
           index={i}
+          position={slabPositions[i % slabPositions.length]}
           slabGeo={slabGeo}
           plaqueGeo={plaqueGeo}
           glowGeo={glowGeo}

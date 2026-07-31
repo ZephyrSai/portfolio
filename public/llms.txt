@@ -7,7 +7,6 @@ Sai works at the seam between hardware and cloud: taking infrastructure that was
 ## Key pages
 - [Portfolio home](https://zephyrsai.github.io/portfolio/): Interactive 3D portfolio covering about, experience, patents, projects and skills.
 - [Full profile (Markdown)](https://zephyrsai.github.io/portfolio/llms-full.txt): Complete bio, work experience, all four patents, and every project description in plain text.
-- [Résumé (PDF)](https://zephyrsai.github.io/portfolio/Resume_SaiPrashaanth.pdf): Downloadable résumé.
 
 ## Experience
 - Solutions Architect, TrafficTech Gulf, Doha (Aug 2025–Present): Unified Command & Control Centres with AI computer vision, multi-tenant IoT middleware for Ashghal, and an ATMS "Master of Masters" platform.
