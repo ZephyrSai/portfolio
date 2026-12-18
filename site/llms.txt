@@ -1,17 +1,14 @@
 # Sai Prashaanth
 
-> AI solutions architect in Doha, Qatar (AI & Innovations Lead, Vismaya Infotech). Twelve years across firmware, field networks, edge vision AI, platforms and digital twins, GenAI, and decision interfaces. Email: saiprashaanth@outlook.com. GitHub: https://github.com/ZephyrSai
+> AI solutions architect in Doha, Qatar (AI & Innovations Lead, Vismaya Infotech). Over 12 years across embedded systems, industrial IoT, BMS and SCADA integration, digital twins, edge vision AI and generative AI. Email: saiprashaanth@outlook.com. GitHub: https://github.com/ZephyrSai
 
-## Measured results
-- 32-camera edge AI box on one M.2 accelerator: 15.0 fps on every 720p stream, 11 ms picture to result; pipeline 425 to 653 fps; YOLO26n 367 fps vs 158 (Jetson Orin Nano Super) vs 105 (Radeon 780M).
-- Padel ball tracking: 92% of visible balls found vs 72% for open-source TrackNetV3 (one 26-minute match).
-- Badminton shot types 41% to 73% on held-out rallies; live win probability log loss 0.693 to 0.403 on 361,978 held-out rallies from 30,620 matches.
-- Live streaming: 8 to 19 courts per mini PC with hardware encoding; preview delay 5.7 s to 0.2 s.
-- TenderIQ (built alone, ~86K lines TypeScript): full tender response in 13.5 min for US$1.27, 93% technical coverage, used on 7 real tenders.
-- PLC Studio: browser PLC compiling Ladder, ST and Blockly to an ESP32 runtime with a 37 µs scan.
-- Digital twins over BMS and SCADA: Qatar Foundation Central Plant 1/2 (Lenel, Pelco, OPC), Mall of Qatar tunnel, PWD Ras Al Khaimah stormwater SCADA.
-- cuda2metal: CUDA-to-Metal porting kit; 360 of 578 HeCBench programs build unchanged.
+## Selected work
+- TenderIQ: internal LLM platform for tender response (requirement extraction, compliance tracking, drafting, review); used by the bid team on 7 live tenders since September 2026.
+- Edge video-analytics appliance on an M.2 AI accelerator; 32 concurrent 720p streams held full frame rate in soak tests.
+- Fan4ever (badminton and padel): single-camera match analytics, multi-court live streaming (8 to 19 courts per server in load tests), and an AI assistant for tournament staff released to production in December 2026. Ball tracking and win prediction are prototypes.
+- Digital twins over BMS and SCADA: Qatar Foundation Central Plant 1/2 (Lenel, Pelco, OPC), Mall of Qatar tunnel, PWD Ras Al Khaimah stormwater SCADA; tower BMS monitoring for TowerVision and Indus Towers.
+- Cloud FCC for DigitalPetro, deployed at IOCL, IOML and BPCL outlets; four patent applications.
+- Open source: cuda2metal (CUDA to Apple Metal), Port Network Studio, edge AI benchmark suites, Cirrus, EQBar, DisplayBar.
 
 ## Research
 - Chandra Shekar RK, Sai Prashanth V, Lucy J. Gudino, Neena Goveas. "Resource-Aware Distributed Edge Framework for Heterogeneous Video Analytics." IEEE ISNCC 2026, Bristol, UK. https://doi.org/10.1109/ISNCC70543.2026.11693878
-- Four patents filed (Cloud FCC, DigitalPetro).

@@ -1,4 +1,5 @@
-import { LAYERS, SIGNALS, CAREER, PAPER, PATENTS, AWARDS, WORK } from "./content.js";
+import { LAYERS, SIGNALS, CAREER, PAPER, PATENTS, AWARDS } from "./content.js";
+import { atlas } from "./atlas.js";
 
 const NS = "http://www.w3.org/2000/svg";
 const $ = (s, r = document) => r.querySelector(s);
@@ -124,6 +125,9 @@ function createStack(host, { ambient = false } = {}) {
   }
 
   const beam = svgEl("line", { class: "beam", x1: G.cx, x2: G.cx, y1: 0, y2: 0, opacity: 0 }, svg);
+  const gTrail = svgEl("g", { style: "transition:opacity .7s ease" }, svg);
+  const trail = Array.from({ length: 7 }, (_, i) => svgEl("circle", { class: "trail", cx: G.cx, cy: 0, r: 5 - i * 0.55, opacity: (0.55 - i * 0.07).toFixed(2) }, gTrail));
+  const hist = [];
   const pk = svgEl("g", { class: "packet" }, svg);
   svgEl("line", { x1: 0, y1: -8, x2: 0, y2: -26, stroke: "var(--c)", "stroke-width": 1.5, opacity: ".7" }, pk);
   svgEl("circle", { class: "glow", cx: 0, cy: -6, r: 15 }, pk);
@@ -137,10 +141,13 @@ function createStack(host, { ambient = false } = {}) {
   const place = (y, layer) => {
     pk.setAttribute("transform", `translate(${G.cx} ${y})`);
     beam.setAttribute("y2", y - 6);
+    hist.push(y - 6); if (hist.length > 24) hist.shift();
+    trail.forEach((c, i) => { const v = hist[Math.max(0, hist.length - 1 - (i + 1) * 3)]; if (v !== undefined) c.setAttribute("cy", v); });
   };
   const paint = (layer) => {
     const L = LAYERS[layer - 1];
     pk.style.setProperty("--c", `var(--${L.hue})`);
+    gTrail.style.setProperty("--c", `var(--${L.hue})`);
     beam.setAttribute("stroke", `var(--${L.hue})`);
     glyph(L.form, gl);
     tk.textContent = FORM_NAME[L.form];
@@ -162,14 +169,16 @@ function createStack(host, { ambient = false } = {}) {
     const from = py, to = plateY(layer), t0 = performance.now(), dur = instant || reduce ? 0 : 760;
     const prev = cur; cur = layer;
     mark(layer);
-    if (!dur) { py = to; paint(layer); place(py); return; }
+    if (!dur) { py = to; paint(layer); hist.length = 0; place(py); gTrail.style.opacity = 0; return; }
     let swapped = false;
+    gTrail.style.opacity = 1;
     const step = (now) => {
       const k = Math.min(1, (now - t0) / dur);
       py = from + (to - from) * easeOut(k);
       if (!swapped && k > 0.45) { paint(layer); swapped = true; }
       place(py);
       if (k < 1) raf = requestAnimationFrame(step);
+      else setTimeout(() => (gTrail.style.opacity = 0), 250);
     };
     if (prev === layer) paint(layer);
     raf = requestAnimationFrame(step);
@@ -180,8 +189,8 @@ function createStack(host, { ambient = false } = {}) {
     const entry = s.hops[0].layer;
     beam.setAttribute("y1", plateY(entry) - 6);
     beam.setAttribute("opacity", ".75");
-    py = plateY(entry); cur = entry;
-    paint(entry); place(py); mark(entry);
+    py = plateY(entry); cur = entry; hist.length = 0;
+    paint(entry); place(py); mark(entry); gTrail.style.opacity = 0;
   }
 
   function ambientRun(s) {
@@ -204,10 +213,10 @@ function createStack(host, { ambient = false } = {}) {
 
 /* ================================================================ hero */
 const KPIS = [
-  { v: "15.0 fps", l: "on all 32 cameras of one edge AI box" },
-  { v: "92%", l: "of padel balls found, against 72% for open source" },
-  { v: "13.5 min", l: "for a full tender response, US$1.27" },
-  { v: "37 µs", l: "PLC scan time on an ESP32" },
+  { v: "55", l: "projects across firmware, IoT, vision, twins and GenAI" },
+  { v: "12+", l: "years, from embedded engineer to AI lead" },
+  { v: "32", l: "camera streams on one edge AI card, in soak tests" },
+  { v: "7", l: "live tenders run through TenderIQ by the bid team" },
 ];
 const kpis = $("#kpis");
 kpis.innerHTML = KPIS.map((k) => `<div class="kpi"><dt data-v="${esc(k.v)}">${esc(k.v)}</dt><dd>${esc(k.l)}</dd></div>`).join("");
@@ -413,10 +422,7 @@ $("#paper").innerHTML = `
   <a class="doi" href="${PAPER.href}">doi:${esc(PAPER.doi)} →</a>`;
 $("#patents").innerHTML = PATENTS.map((p) => `<li>${esc(p)}</li>`).join("");
 $("#awards").innerHTML = AWARDS.map((p) => `<li>${esc(p)}</li>`).join("");
-$("#work-grid").innerHTML = WORK.map((w, i) => `
-  <a class="work-card reveal" style="--d:${(i % 4) * 0.07}s" href="${w.href}">
-    <span class="k">${esc(w.kind)}</span><h3>${esc(w.name)}</h3><p>${esc(w.text)}</p><span class="arrow">Open →</span>
-  </a>`).join("");
+atlas(document.getElementById("atlas"));
 
 /* ================================================================ reveal + nav */
 const revealObs = new IntersectionObserver((entries) => {
@@ -433,6 +439,91 @@ const secObs = new IntersectionObserver((entries) => {
   for (const en of entries) if (en.isIntersecting) navLinks.forEach((a) => a.classList.toggle("on", a.getAttribute("href") === "#" + en.target.id));
 }, { rootMargin: "-45% 0px -50% 0px" });
 document.querySelectorAll("main section[id]").forEach((s) => secObs.observe(s));
+
+/* ================================================================ hero motion */
+// Headline: words rise out of their own masks, one after another.
+(function words() {
+  const h = $("#hero-title");
+  const walk = (node) => {
+    for (const ch of [...node.childNodes]) {
+      if (ch.nodeType === 3) {
+        const frag = document.createDocumentFragment();
+        ch.textContent.split(/(\s+)/).forEach((w) => {
+          if (!w.trim()) { frag.appendChild(document.createTextNode(w)); return; }
+          const o = document.createElement("span"); o.className = "w";
+          const i = document.createElement("span"); i.textContent = w; o.appendChild(i); frag.appendChild(o);
+        });
+        ch.replaceWith(frag);
+      } else if (ch.nodeType === 1 && ch.tagName !== "BR") walk(ch);
+    }
+  };
+  walk(h);
+  h.querySelectorAll(".w > span").forEach((s, i) => s.style.setProperty("--wd", `${0.12 + i * 0.09}s`));
+  requestAnimationFrame(() => requestAnimationFrame(() => h.classList.add("words-in")));
+})();
+
+// The stack leans toward the cursor.
+(function tilt() {
+  const hero = $(".hero"), stageEl = $(".hero-stage");
+  if (reduce || !matchMedia("(pointer:fine)").matches) return;
+  hero.addEventListener("pointermove", (e) => {
+    const r = hero.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
+    stageEl.style.setProperty("--ry", `${(x * 10).toFixed(2)}deg`);
+    stageEl.style.setProperty("--rx", `${(-y * 8).toFixed(2)}deg`);
+  });
+  hero.addEventListener("pointerleave", () => { stageEl.style.setProperty("--ry", "0deg"); stageEl.style.setProperty("--rx", "0deg"); });
+})();
+
+// A quiet signal network behind the hero: nodes drift, links light when near, pulses travel along links.
+(function net() {
+  const cv = $("#hero-net"); if (!cv || reduce) return;
+  const ctx = cv.getContext("2d");
+  let W = 0, H = 0, dpr = 1, nodes = [], pulses = [], run = false, raf = 0, lastT = 0;
+  const css = (v) => getComputedStyle(root).getPropertyValue(v).trim();
+  const size = () => {
+    dpr = Math.min(2, devicePixelRatio || 1);
+    const r = cv.getBoundingClientRect(); W = r.width; H = r.height;
+    cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const n = Math.round(Math.min(70, (W * H) / 16000));
+    nodes = Array.from({ length: n }, () => ({ x: Math.random() * W, y: Math.random() * H, vx: (Math.random() - 0.5) * 0.18, vy: (Math.random() - 0.5) * 0.18 }));
+  };
+  const draw = (t) => {
+    if (t - lastT < 33) { if (run) raf = requestAnimationFrame(draw); return; } // ~30 fps is plenty
+    lastT = t;
+    const line = css("--line2"), brand = css("--brand"), blue = css("--blue");
+    ctx.clearRect(0, 0, W, H);
+    for (const p of nodes) { p.x += p.vx; p.y += p.vy; if (p.x < 0 || p.x > W) p.vx *= -1; if (p.y < 0 || p.y > H) p.vy *= -1; }
+    ctx.lineWidth = 1;
+    for (let i = 0; i < nodes.length; i++) for (let j = i + 1; j < nodes.length; j++) {
+      const a = nodes[i], b = nodes[j], d = Math.hypot(a.x - b.x, a.y - b.y);
+      if (d < 140) {
+        ctx.globalAlpha = (1 - d / 140) * 0.55; ctx.strokeStyle = line;
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+        if (pulses.length < 6 && Math.random() < 0.0006) pulses.push({ a, b, k: 0 });
+      }
+    }
+    ctx.globalAlpha = 0.8; ctx.fillStyle = line;
+    for (const p of nodes) { ctx.beginPath(); ctx.arc(p.x, p.y, 1.6, 0, 6.283); ctx.fill(); }
+    pulses = pulses.filter((q) => (q.k += 0.02) < 1);
+    for (const q of pulses) {
+      const x = q.a.x + (q.b.x - q.a.x) * q.k, y = q.a.y + (q.b.y - q.a.y) * q.k;
+      ctx.globalAlpha = Math.sin(q.k * Math.PI); ctx.fillStyle = q.k < 0.5 ? brand : blue;
+      ctx.beginPath(); ctx.arc(x, y, 2.6, 0, 6.283); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    if (run) raf = requestAnimationFrame(draw);
+  };
+  size(); addEventListener("resize", size);
+  new IntersectionObserver((es) => es.forEach((e) => {
+    if (e.isIntersecting && !run) { run = true; raf = requestAnimationFrame(draw); }
+    else if (!e.isIntersecting) { run = false; cancelAnimationFrame(raf); }
+  })).observe(cv);
+})();
+
+// Career bars grow in when the chart arrives.
+new IntersectionObserver((es, o) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); o.unobserve(e.target); } }), { threshold: 0.3 })
+  .observe($("#career-chart"));
 
 /* ================================================================ start */
 const fromHash = (location.hash.match(/^#signal-(\w+)/) || [])[1];

@@ -33,7 +33,7 @@ export const SIGNALS = [
       {
         layer: 1,
         title: "Keep the AI card stable at full speed",
-        project: "Edge AI box",
+        project: "Edge AI appliance (test build)",
         org: "Vismaya",
         body: "An M.2 AI accelerator kept resetting at 600–800 MHz. A build capped at half its compute let it run at 800 MHz without a single reset.",
         metrics: [
@@ -45,7 +45,7 @@ export const SIGNALS = [
       {
         layer: 2,
         title: "Bring 32 cameras into one box",
-        project: "Edge AI box",
+        project: "Edge AI appliance (test build)",
         org: "Vismaya",
         body: "Thirty-two RTSP streams land on a single AMD mini PC with one AI card, decoded and fed to the detector without dropping frames.",
         metrics: [
@@ -56,7 +56,7 @@ export const SIGNALS = [
       {
         layer: 3,
         title: "Run the detector at the edge",
-        project: "Edge AI box",
+        project: "Edge AI appliance (test build)",
         org: "Vismaya",
         body: "Moving image resizing onto the integrated GPU and capping the card's compute lifted the whole pipeline. The same videos ran on two other edge chips for comparison.",
         metrics: [
@@ -68,7 +68,7 @@ export const SIGNALS = [
       {
         layer: 4,
         title: "Match faces and keep memory flat",
-        project: "Gate-access AI worker",
+        project: "Gate-access AI pipeline (benchmark branch)",
         org: "Vismaya",
         body: "A performance branch for a gate-access platform: copy only the crops that matter, pre-rank face candidates, and vectorise gallery matching.",
         metrics: [
@@ -93,7 +93,7 @@ export const SIGNALS = [
       {
         layer: 6,
         title: "The operator sees it",
-        project: "Edge AI box",
+        project: "Edge AI appliance (test build)",
         org: "Vismaya",
         body: "Detections become tracked events in PostgreSQL and reach the operator's screen. The AI advises; a person decides what happens at the gate.",
         metrics: [
@@ -126,7 +126,7 @@ export const SIGNALS = [
       {
         layer: 3,
         title: "Find the ball",
-        project: "Padel analytics",
+        project: "Padel analytics (prototype)",
         org: "Vismaya",
         body: "The ball finder teaches itself on each match from flights that obey physics, and the racket's sound times each hit.",
         metrics: [
@@ -150,12 +150,12 @@ export const SIGNALS = [
       {
         layer: 5,
         title: "Read the rally and predict the match",
-        project: "Fan4ever analytics",
+        project: "Fan4ever analytics (prototypes)",
         org: "Vismaya for Fan4ever",
         body: "Readable pose and flight rules classify each shot; a live model updates each player's chance of winning after every rally.",
         metrics: [
           { v: "41% → 73%", l: "shot-type accuracy on held-out rallies", how: "Five-fold cross-validation over 29 rallies and 167 hits; labels reviewed with AI assistance." },
-          { v: "0.693 → 0.403", l: "log loss for live win probability", how: "Scored on 361,978 rallies from 6,310 held-out matches, from a corpus of 30,620 matches." },
+          { v: "0.693 → 0.403", l: "log loss for live win probability", how: "Scored on held-out matches the model had not seen; a coin flip scores 0.693." },
         ],
         tags: ["Elo", "statsmodels", "pandas"],
       },
@@ -164,10 +164,9 @@ export const SIGNALS = [
         title: "The organiser decides",
         project: "Back-office AI assistant",
         org: "Vismaya for Fan4ever",
-        body: "Tournament staff ask for moves, swaps, delays and results in plain words. Every change shows an approval card and is read back after it lands.",
+        body: "Tournament staff ask for moves, swaps, delays and results in plain words. Every change shows an approval card and is read back after it lands. Released to production in December 2026.",
         metrics: [
           { v: "38% → 74%", l: "correct answers before any AI call", how: "Rules-first routing on 328 unseen test messages; dead ends fell from 30% to 0%." },
-          { v: "US$0.0001", l: "per AI call", how: "84 Claude Haiku fallback calls cost US$0.0118 in testing, median reply 2.0 s." },
         ],
         tags: ["Claude Haiku", "TypeScript", "Keycloak"],
       },
@@ -198,7 +197,7 @@ export const SIGNALS = [
         org: "Built alone at Vismaya",
         body: "Single sign-on, an API gateway, encrypted keys and an append-only audit log, with twelve model providers behind one interface.",
         metrics: [
-          { v: "~86K", l: "lines of TypeScript, built single-handedly", how: "Counted from the repository: 111 API routes, 47 tables, 176 commits." },
+          { v: "12", l: "model providers behind one interface", how: "Claude by default; others can be chosen per task. Answers are forced into fixed structures." },
           { v: "2,400+", l: "automated checks gate every release", how: "Offline checks plus server suites; every deploy compares all 47 tables row by row." },
         ],
         tags: ["Next.js", "Prisma", "WSO2", "Keycloak"],
@@ -211,7 +210,7 @@ export const SIGNALS = [
         body: "It reads the tender clause by clause, follows the buyer's required structure, drafts in the company's style and template, then audits its own coverage.",
         metrics: [
           { v: "13.5 min", l: "and US$1.27 for a full response", how: "84-clause read, 30 suggestions, technical and commercial drafts and audit, from the run log." },
-          { v: "93%", l: "technical coverage", how: "53 of 65 requirements covered, 7 partial; scored by the system's own audit." },
+          { v: "93%", l: "technical coverage, scored by its own audit", how: "53 of 65 requirements covered and 7 partial on one tender; the team still reviews every pack." },
           { v: "10 → 3", l: "detected defects after pack-wide checks", how: "Automated consistency detectors on the same tender, before and after." },
         ],
         tags: ["Claude", "RAG", "Structured outputs"],
