@@ -6,11 +6,16 @@ Pick a signal (a camera frame, a shuttle hit, a tender PDF, a building sensor, a
 
 ## How it's built
 
-Plain HTML, CSS and JavaScript modules with no framework and no build step. The isometric stack, the moving signal and the career chart are hand-drawn SVG. Inter is self-hosted, there are no trackers, and the page respects reduced-motion settings.
+A single glass object follows you down the page and refolds for each section, like origami: a folded crystal in the hero, the six-layer stack in the signal journey (the active layer lights up), terraces for the atlas, a rising folded ribbon for the career, an open paper for research and a paper plane for contact. Every shape shares the same 84 facets, so a change of section reads as folding: facets peel, flip and land in a wave from the bottom up. Cards are liquid glass, so the object shows softly through them. It uses three.js r149 (MIT, vendored in `site/assets/vendor`); without WebGL the page falls back to the flat SVG stack.
+
+
+Plain HTML, CSS and JavaScript modules with no framework and no build step. The atlas city and the career chart are hand-drawn SVG. Inter is self-hosted, there are no trackers, and the page respects reduced-motion settings.
 
 - `site/index.html`: page structure
 - `site/assets/js/content.js`: all the content, including every figure and how it was measured
-- `site/assets/js/app.js`: the stack, the signal journey, the career chart and theme switching
+- `site/assets/js/origami.js`: the folding glass object (shapes, fold animation, liquid-glass material)
+- `site/assets/js/atlas.js`, `atlas-data.js`: the project city and its 55 projects
+- `site/assets/js/app.js`: the signal journey, the career chart, motion and theme switching
 - `site/assets/css/site.css`: light and dark themes
 
 Keyboard: `1`–`6` pick a signal, `D` switches light and dark.
