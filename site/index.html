@@ -39,9 +39,9 @@
   </a>
   <nav aria-label="Sections">
     <a href="#signals">Signals</a>
+    <a href="#atlas">Atlas</a>
     <a href="#career">Career</a>
     <a href="#research">Research</a>
-    <a href="#work">Work</a>
   </nav>
   <div class="nav-actions">
     <button class="icon-btn" id="theme" type="button" aria-label="Switch light or dark theme (D)" title="Light or dark (D)">
@@ -53,11 +53,12 @@
 
 <main id="top">
   <section class="hero" aria-labelledby="hero-title">
+    <canvas class="hero-net" id="hero-net" aria-hidden="true"></canvas>
     <div class="hero-copy">
       <p class="kicker reveal"><span class="tick"></span>AI Solutions Architect · Doha, Qatar</p>
       <h1 id="hero-title" class="reveal" style="--d:.06s">From the sensor<br>to the <span class="grad">decision</span>.</h1>
-      <p class="lede reveal" style="--d:.12s">I'm <b>Sai Prashaanth</b>. For twelve years I've built every layer a signal crosses: firmware, field networks, edge vision AI, platforms and digital twins, GenAI, and the screen where a person decides.</p>
-      <p class="sub reveal" style="--d:.18s">Pick a signal and follow it up the stack. Every number on the way was measured.</p>
+      <p class="lede reveal" style="--d:.12s">I'm <b>Sai Prashaanth</b>, an AI solutions architect in Doha. Over twelve years I've worked at every layer a signal crosses: firmware, field networks, edge vision AI, platforms and digital twins, GenAI, and the screen where a person decides.</p>
+      <p class="sub reveal" style="--d:.18s">Pick a signal and follow it up the stack. Each number says how it was measured, and prototypes are marked as prototypes.</p>
       <div class="chips reveal" style="--d:.24s" id="hero-chips" role="group" aria-label="Choose a signal"></div>
       <dl class="kpis reveal" style="--d:.3s" id="kpis"></dl>
     </div>
@@ -84,9 +85,23 @@
     </div>
   </section>
 
+  <section class="atlas" id="atlas" aria-labelledby="atlas-title">
+    <div class="section-head">
+      <p class="eyebrow"><span class="tick"></span>02 · Atlas</p>
+      <h2 id="atlas-title">Every project, on the layer it lives on</h2>
+      <p class="section-lede">A city of 55 projects on six terraces, from firmware at the front to decisions at the top. Signals climb the road between them. Hover a building, filter by field, or pick a name from the list.</p>
+    </div>
+    <div class="chips" id="atlas-filters" role="group" aria-label="Filter projects by field"></div>
+    <div class="atlas-grid">
+      <div class="atlas-stage"><div class="atlas-tip" id="atlas-tip" aria-hidden="true"></div></div>
+      <aside class="atlas-panel" id="atlas-panel" aria-live="polite"></aside>
+    </div>
+    <div class="atlas-list" id="atlas-list"></div>
+  </section>
+
   <section class="career" id="career" aria-labelledby="career-title">
     <div class="section-head">
-      <p class="eyebrow"><span class="tick"></span>02 · Career</p>
+      <p class="eyebrow"><span class="tick"></span>03 · Career</p>
       <h2 id="career-title">My career climbed the same stack</h2>
       <p class="section-lede">Each bar is a role, placed by the years it ran and the layers it worked in. Select one for the detail.</p>
     </div>
@@ -97,7 +112,7 @@
 
   <section class="research" id="research" aria-labelledby="research-title">
     <div class="section-head">
-      <p class="eyebrow"><span class="tick"></span>03 · Research and patents</p>
+      <p class="eyebrow"><span class="tick"></span>04 · Research and patents</p>
       <h2 id="research-title">Published, filed, recognised</h2>
     </div>
     <div class="research-grid">
@@ -107,15 +122,6 @@
         <article class="card reveal" style="--d:.16s"><h3>Education and awards</h3><ul class="plain" id="awards"></ul></article>
       </div>
     </div>
-  </section>
-
-  <section class="work" id="work" aria-labelledby="work-title">
-    <div class="section-head">
-      <p class="eyebrow"><span class="tick"></span>04 · Open work</p>
-      <h2 id="work-title">Things you can open right now</h2>
-      <p class="section-lede">Client systems stay private. These are public, on GitHub.</p>
-    </div>
-    <div class="work-grid" id="work-grid"></div>
   </section>
 
   <section class="contact" id="contact" aria-labelledby="contact-title">
@@ -137,7 +143,7 @@
 <noscript>
   <div class="noscript">
     <h2>Sai Prashaanth, AI Solutions Architect (Doha)</h2>
-    <p>AI &amp; Innovations Lead at Vismaya Infotech. Built a 32-camera edge AI box with every stream at 15 fps; a padel ball tracker that finds 92% of visible balls against 72% for open-source TrackNetV3; TenderIQ, a tender platform that drafts a full response in 13.5 minutes for US$1.27; a browser PLC with a 37 µs scan; and digital twins over BMS and SCADA for Qatar Foundation and the Mall of Qatar tunnel. IEEE ISNCC 2026 author; four patents filed. Email: saiprashaanth@outlook.com</p>
+    <p>AI &amp; Innovations Lead at Vismaya Infotech, Doha. Work includes TenderIQ, an internal LLM platform for tender response; an edge video-analytics appliance validated with 32 camera streams; sports analytics and live streaming for Fan4ever; digital twins over BMS and SCADA for Qatar Foundation and the Mall of Qatar tunnel; and Cloud FCC for DigitalPetro (four patent applications). IEEE ISNCC 2026 co-author. Email: saiprashaanth@outlook.com</p>
   </div>
 </noscript>
 
