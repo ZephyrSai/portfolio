@@ -1,5 +1,6 @@
 import { LAYERS, SIGNALS, CAREER, PAPER, PATENTS, AWARDS } from "./content.js";
 import { atlas } from "./atlas.js";
+import { origami } from "./origami.js";
 
 const NS = "http://www.w3.org/2000/svg";
 const $ = (s, r = document) => r.querySelector(s);
@@ -238,7 +239,45 @@ function countUp(el) {
   requestAnimationFrame(step);
 }
 
-const heroStack = createStack($("#hero-stack"), { ambient: true });
+/* ---------------------------------------------------------------- origami (liquid glass) */
+// The glass object refolds for each section. If WebGL is missing, the flat SVG stacks below are used instead.
+const ORI = origami({ docks: [
+  { section: $(".hero"), shape: "crystal", el: ".hero-stage", fill: 0.62, rx: 0.35, spin: 0.16, sway: 0 },
+  { section: $("#signals"), shape: "stack", el: "#stage-stack", fx: 0.36, fill: 0.6, rx: 0.52, ry: 0.78, sway: 0.1,
+    mobile: { el: "#stage-stack", fx: 0.5, fill: 0.78 } },
+  { section: $("#atlas"), shape: "terraces", el: "#atlas", fx: 0.86, fy: 0.07, fill: 0.2, rx: 0.5, ry: 0.62, opacity: 0.95,
+    mobile: { el: "#atlas", fx: 0.82, fy: 0.035, fill: 0.34, opacity: 0.35 } },
+  { section: $("#career"), shape: "ribbon", el: "#career", fx: 0.84, fy: 0.12, fill: 0.32, rx: 1.05, ry: -0.35, rz: 0.25, sway: 0.15,
+    mobile: { el: "#career", fx: 0.82, fy: 0.05, fill: 0.4, opacity: 0.35 } },
+  { section: $("#research"), shape: "paper", el: "#research", fx: 0.84, fy: 0.16, fill: 0.36, rx: 0.42, ry: -0.35, sway: 0.12,
+    mobile: { el: "#research", fx: 0.82, fy: 0.08, fill: 0.5, opacity: 0.35 } },
+  { section: $("#contact"), shape: "plane", el: ".contact-card", fx: 0.5, fy: -0.38, fill: 0.62, rx: 0.9, ry: 0.55, rz: -0.25, sway: 0.25 },
+] });
+if (ORI) root.classList.add("has-origami");
+
+// A slim label rail beside the glass stack, in place of the SVG labels.
+let rail = null;
+if (ORI) {
+  rail = document.createElement("ol");
+  rail.className = "rail";
+  rail.innerHTML = LAYERS.slice().reverse().map((L) => `<li data-layer="${L.n}" style="--c:var(--${L.hue})"><b>L${L.n}</b> ${esc(L.name)}</li>`).join("");
+  $("#stage-stack").after(rail);
+  rail.addEventListener("click", (e) => { const li = e.target.closest("li"); if (li) $("#stage-stack").dispatchEvent(new CustomEvent("layerpick", { detail: +li.dataset.layer })); });
+}
+function makeStack(host, opts) {
+  if (!ORI) return createStack(host, opts);
+  let skip = [];
+  const paintRail = (layer) => rail && rail.querySelectorAll("li").forEach((li) => {
+    const n = +li.dataset.layer; li.classList.toggle("on", n === layer); li.classList.toggle("skip", skip.includes(n));
+  });
+  return {
+    go(layer) { ORI.setLayer(layer, skip); paintRail(layer); },
+    setSignal(s) { skip = LAYERS.filter((L) => !s.hops.some((h) => h.layer === L.n)).map((L) => L.n); ORI.setLayer(s.hops[0].layer, skip); paintRail(s.hops[0].layer); },
+    ambientRun() {}, stop() {},
+  };
+}
+
+const heroStack = ORI ? makeStack(null) : createStack($("#hero-stack"), { ambient: true });
 let heroSignal = SIGNALS[0];
 heroStack.ambientRun(heroSignal);
 
@@ -266,7 +305,7 @@ chips.innerHTML = SIGNALS.map((s, i) => {
 chips.addEventListener("click", (e) => { const b = e.target.closest(".chip"); if (b) selectSignal(b.dataset.id, false); });
 
 const stageHost = $("#stage-stack");
-let stage = createStack(stageHost);
+let stage = makeStack(stageHost);
 stageHost.addEventListener("layerpick", (e) => {
   const el = hopsEl.querySelector(`.hop[data-layer="${e.detail}"]`);
   if (el) el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
@@ -343,7 +382,7 @@ function selectSignal(id, scroll, keepHash = false) {
 let lastCompact = stageHost.clientWidth < 460;
 addEventListener("resize", () => {
   const c = stageHost.clientWidth < 460;
-  if (c !== lastCompact) {
+  if (c !== lastCompact && !ORI) {
     lastCompact = c; stage.stop(); stage = createStack(stageHost);
     if (current) { stage.setSignal(current); if (activeHop >= 0) stage.go(current.hops[activeHop].layer, true); }
   }
