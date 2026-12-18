@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://zephyrsai.github.io/portfolio/sitemap.xml
