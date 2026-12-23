@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sai Prashaanth · AI solutions architect</title>
+<meta name="description" content="Sai Prashaanth, AI solutions architect in Doha. I design whole systems, from the sensor on site to the AI and the screen people use: industrial IoT, digital twins, edge vision and generative AI.">
+<meta name="theme-color" content="#0a0618">
+<script>document.documentElement.classList.add("look-" + ({ riso: "riso", crayon: "crayon" }[new URLSearchParams(location.search).get("look")] || "glass"));</script>
+<link rel="canonical" href="https://zephyrsai.github.io/portfolio/">
+<meta property="og:type" content="profile">
+<meta property="og:title" content="Sai Prashaanth · AI solutions architect">
+<meta property="og:description" content="I design whole systems, from the sensor on site to the AI and the screen people use: industrial IoT, digital twins, edge vision and generative AI.">
+<meta property="og:url" content="https://zephyrsai.github.io/portfolio/">
+<meta property="og:image" content="https://zephyrsai.github.io/portfolio/assets/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/icons/touch-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="stylesheet" href="assets/css/site.css">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"Person","name":"Sai Prashaanth","jobTitle":"AI Solutions Architect","worksFor":{"@type":"Organization","name":"Vismaya Infotech"},"address":{"@type":"PostalAddress","addressLocality":"Doha","addressCountry":"QA"},"email":"mailto:saiprashaanth@outlook.com","url":"https://zephyrsai.github.io/portfolio/","sameAs":["https://github.com/ZephyrSai","https://ieeexplore.ieee.org/abstract/document/11693878"],"alumniOf":{"@type":"CollegeOrUniversity","name":"BITS Pilani"}}
+</script>
+<script src="assets/vendor/three.min.js" defer></script>
+<script type="module" src="assets/js/main.js"></script>
+</head>
+<body>
+<h1 class="sr">Sai Prashaanth, AI solutions architect in Doha</h1>
+<canvas id="stage" aria-hidden="true"></canvas>
+
+<header class="top">
+  <a id="brand" href="#open">Sai Prashaanth</a>
+  <div class="actions">
+    <button id="index-btn" type="button" aria-haspopup="dialog">All projects</button>
+    <button id="sound" class="mail" type="button" aria-label="Quiet music and sounds" aria-pressed="false" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500h3.500L12 5.500v13L7.500 14.500H4z"/><path class="wave" d="M15.500 9c1.700 1.700 1.700 4.300 0 6M18.300 6.500c3.200 3.100 3.200 7.900 0 11"/><path class="mute" d="M16 9.500l5 5M21 9.500l-5 5"/></svg><span>Sound</span></button>
+    <button id="tilt" class="mail" type="button" aria-label="Tilt the phone to look around" aria-pressed="false" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4.5h6a1.5 1.5 0 0 1 1.5 1.5v12a1.5 1.5 0 0 1-1.5 1.5H9A1.5 1.5 0 0 1 7.5 18V6A1.5 1.5 0 0 1 9 4.5M4.5 8C3.4 10.6 3.4 13.4 4.5 16M19.5 8c1.1 2.6 1.1 5.4 0 8"/></svg><span>Tilt</span></button>
+    <button id="full" class="mail" type="button" aria-label="Full screen" aria-pressed="false" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path class="grow" d="M4 9V5.5A1.5 1.5 0 0 1 5.5 4H9M15 4h3.5A1.5 1.5 0 0 1 20 5.5V9M20 15v3.5a1.5 1.5 0 0 1-1.5 1.5H15M9 20H5.5A1.5 1.5 0 0 1 4 18.5V15"/><path class="shrink" d="M9 4v3.5A1.5 1.5 0 0 1 7.5 9H4M20 9h-3.5A1.5 1.5 0 0 1 15 7.5V4M15 20v-3.5a1.5 1.5 0 0 1 1.5-1.5H20M4 15h3.5A1.5 1.5 0 0 1 9 16.5V20"/></svg></button>
+    <a class="mail" href="mailto:saiprashaanth@outlook.com">Email</a>
+  </div>
+</header>
+<nav id="looks" aria-label="Designs"><a data-look="glass" href="?look=glass">Glass</a><a data-look="riso" href="?look=riso">Riso</a><a data-look="crayon" href="?look=crayon">Crayon</a></nav>
+
+<main id="copy" class="page" aria-live="polite"></main>
+<div id="ghost-a" class="page ghost" aria-hidden="true" inert></div>
+<div id="ghost-b" class="page ghost" aria-hidden="true" inert></div>
+<nav id="nav" aria-label="Pages"></nav>
+<nav id="bar" aria-label="Pages"></nav>
+<div id="veil"></div>
+<div id="pop" role="dialog" aria-label="Project" hidden></div>
+<div id="hold" aria-hidden="true" hidden></div>
+<div id="note" role="status" hidden></div>
+
+<div id="menu" role="dialog" aria-modal="true" aria-label="Menu" hidden>
+  <div class="bar"><span>Menu</span><button id="menu-close" type="button">Close</button></div>
+  <div class="looks pick" role="group" aria-label="Designs"><span>Design</span><a data-look="glass" href="?look=glass">Glass</a><a data-look="riso" href="?look=riso">Riso</a><a data-look="crayon" href="?look=crayon">Crayon</a></div>
+  <ol></ol>
+  <div class="looks motion" role="group" aria-label="Page changes"><span>Page changes</span><button type="button" data-motion="full">3D flights</button><button type="button" data-motion="calm">Calm fades</button></div>
+  <div class="looks sounds" role="group" aria-label="Quiet music and sounds" hidden><span>Quiet music and sounds</span><button type="button" data-sound="on">On</button><button type="button" data-sound="off">Off</button></div>
+  <div class="looks leans" role="group" aria-label="Lean and hold to turn the page" hidden><span>Lean and hold to turn the page</span><button type="button" data-lean="on">On</button><button type="button" data-lean="off">Off</button></div>
+  <div class="ways"><button type="button" data-lib>All projects and roles</button><a href="mailto:saiprashaanth@outlook.com">Email</a><a href="https://github.com/ZephyrSai" target="_blank" rel="noopener">GitHub</a></div>
+</div>
+<div id="index" role="dialog" aria-modal="true" aria-label="All projects and roles" hidden>
+  <button id="index-close" type="button">Close</button>
+  <div id="index-body"></div>
+</div>
+<noscript><p style="padding:40px;max-width:640px;line-height:1.6;font-family:system-ui">Sai Prashaanth, AI solutions architect in Doha. AI &amp; Innovations Lead at Vismaya Infotech. I design whole systems, from the sensor on site to the AI and the screen people use: embedded devices, industrial IoT, BMS and SCADA integration, digital twins, edge vision and generative AI. Email: saiprashaanth@outlook.com</p></noscript>
+</body>
+</html>
